@@ -399,6 +399,10 @@ const SOUNDS = [['drum','🥁','Drums'],['clap','👏','Clap'],['beat','🎵','B
 const TAPCOL = ['#e0559a','#2e9e5b','#ef8a1f','#2f7fd1','#e0b400','#8a5cd6','#d93b32','#1fb5a8'];
 let AC = null, beatStep = 0;
 const ac = () => { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; };
+/* iPhone and iPad only allow sound after a real tap (touchend or click), so unlock once on each one, and play even with the silent switch on */
+const setSession = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch(e){} };
+function unlockAudio(){ setSession('playback'); const c = ac(); if (!c) return; try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch(e){} }
+['touchend','click'].forEach(ev => document.addEventListener(ev, unlockAudio, {passive:true}));
 function envl(c, node, t, a, d, peak){ const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); node.connect(g); g.connect(bus(c)); }
 /* everything goes through one loud bus: a boost, then a limiter so loud taps don't crackle */
 function bus(c){ if (!c._bus) { const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 4; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.12;
@@ -556,11 +560,11 @@ let rec = null;
 function stopRec(){ if (rec && rec.state === 'recording') { try { rec.stop(); } catch(e){} } }
 async function startRec(done, onState){
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    setSession('play-and-record'); const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     const type = ['audio/mp4','audio/webm','audio/ogg'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     const chunks = []; rec = new MediaRecorder(stream, type ? {mimeType:type} : undefined);
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); onState(false); const blob = new Blob(chunks, {type: rec.mimeType || type || 'audio/mp4'}); rec = null;
+    rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); setSession('playback'); onState(false); const blob = new Blob(chunks, {type: rec.mimeType || type || 'audio/mp4'}); rec = null;
       if (!blob.size) return; const fr = new FileReader(); fr.onload = () => done(fr.result); fr.readAsDataURL(blob); };
     rec.start(); onState(true); setTimeout(stopRec, 6000);
   } catch(e){ onState(false); toast('Recording needs the microphone. Open the app in Safari and allow the microphone.'); }
