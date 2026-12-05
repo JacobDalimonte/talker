@@ -206,6 +206,31 @@ input[type=range]{width:100%;height:44px}
   .breath{min-height:72px;gap:16px}.ball{width:52px;height:52px}
 }
 </style>
+<style data-own>
+/* ---- design review polish ---- */
+/* sentence bar: room for a picture and one clear word per chip */
+.strip{height:84px;gap:8px}
+.chip{max-width:120px;min-width:56px;gap:2px}
+.chip .pic{width:46px;height:46px;font-size:40px}
+.chip .cl{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+/* bigger pictures and words on every button */
+.t .pic{font-size:min(56cqh,60cqw)}
+.t .lb{font-size:clamp(15px,min(15cqh,14cqw),30px)}
+/* schedule cards: not taller than they need to be */
+.sch{align-items:center}
+.step{height:clamp(240px,70%,480px);flex-basis:clamp(160px,24vw,260px)}
+/* timer ring can grow on a tablet */
+.ring{width:min(92cqw,80cqh,560px);height:min(92cqw,80cqh,560px)}
+/* tap sounds: all choices visible on a tablet */
+@media(min-width:601px){.sndrow{flex-wrap:wrap;overflow:visible}}
+@media(max-width:600px){
+  .strip{height:66px}.chip .pic{width:36px;height:36px;font-size:30px}.chip .cl{font-size:13px;max-width:90px}
+  .step{height:clamp(220px,75%,420px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .strip{height:56px}.chip{flex-direction:row;gap:4px}.chip .pic{width:32px;height:32px;font-size:26px}
+}
+</style>
 <div class="dlg" id="dlg" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -347,7 +372,7 @@ function render(){
   const back = `<button class="ib" id="back" aria-label="Back" ${hist.length&&!custom?'':'disabled'}>◀</button>
     <button class="ib" id="home" aria-label="Home" ${page==='home'&&view==='talk'?'disabled':''}>🏠</button>`;
   const mid = S.settings.strip
-    ? `<button class="strip" id="strip" aria-label="Speak sentence">${strip.length ? strip.map(b=>`<span class="chip"><span class="pic">${pic(b.img)}</span>${esc(b.label)}</span>`).join('') : `<span class="ph">${esc(name)} — tap pictures to talk</span>`}</button>
+    ? `<button class="strip" id="strip" aria-label="Speak sentence">${strip.length ? strip.map(b=>`<span class="chip"><span class="pic">${pic(b.img)}</span><span class="cl">${esc(b.label)}</span></span>`).join('') : `<span class="ph">${esc(name)} — tap pictures to talk</span>`}</button>
        <button class="ib" id="bk" aria-label="Delete last word" ${strip.length?'':'disabled'}>⌫</button><button class="ib" id="clr" aria-label="Clear" ${strip.length?'':'disabled'}>✕</button>`
     : `<div class="title">${esc(name)}</div>`;
   $('top').innerHTML = back + mid + (modeling ? `<button class="ib mdl" id="mdl" aria-label="Stop teaching">🧑‍🏫</button>` : '') +
