@@ -155,6 +155,18 @@ input[type=range]{width:100%;height:44px}
 @media(max-width:600px){.ft{grid-template-columns:1fr}.breath{min-height:110px}.ball{width:80px;height:80px}}
 </style>
 <style data-own>
+/* ---- tap pad ---- */
+.sndrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;flex:none}
+.snd{flex:none;font-size:18px;min-height:52px}.snd[aria-pressed=true]{background:#1f7a4c;border-color:#1f7a4c;color:#fff}
+.tapz{flex:1;min-height:200px;position:relative;overflow:hidden;border-radius:24px;border:3px dashed var(--line);background:radial-gradient(circle at 30% 30%,light-dark(#fff6e0,#2a2a1c),transparent 60%),radial-gradient(circle at 75% 70%,light-dark(#e3f1ff,#1a2533),transparent 60%),var(--tile);touch-action:none;cursor:pointer;display:grid;place-items:center}
+.taph{font-size:clamp(24px,4vw,40px);font-weight:700;color:var(--soft);pointer-events:none}
+.rip{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:8px solid var(--c);background:color-mix(in srgb,var(--c) 25%,transparent);animation:rip .75s ease-out forwards;pointer-events:none}
+@keyframes rip{from{transform:scale(.15);opacity:1}to{transform:scale(2.4);opacity:0}}
+.pop{position:absolute;font-size:64px;line-height:1;transform:translate(-50%,-50%);animation:pop .85s ease-out forwards;pointer-events:none}
+@keyframes pop{from{opacity:1;transform:translate(-50%,-50%) scale(.6)}to{opacity:0;transform:translate(-50%,-160%) scale(1.4)}}
+@media(max-width:600px){.snd{font-size:15px;min-height:46px;padding:0 10px}}
+@media(max-width:400px){.tab .ts{font-size:10px!important;letter-spacing:-.2px}}
+@media(max-height:520px) and (orientation:landscape){.snd{min-height:40px;font-size:15px;padding:0 10px}.tapz{min-height:0}}
 /* ---- phone and tablet fit ---- */
 .t .lb{overflow-wrap:normal;word-break:normal;max-width:100%;overflow:hidden}
 .tab{display:flex;align-items:center;gap:6px}.tab .ts{display:none}
@@ -216,7 +228,7 @@ const YT = v => 'https://www.youtube.com/watch?v=' + v;
 const I = (img,label) => ({id:id(),img,label,done:false});
 
 const DEFAULT = {
-  settings:{cols:4,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{core:true,schedule:true,firstthen:true,timer:true,calm:true}},
+  settings:{cols:4,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{core:true,schedule:true,firstthen:true,timer:true,tap:true,calm:true},tapSound:'drum'},
   core:[B('👍','yes','social'),B('👎','no','no'),B('➕','more','verb'),B('🙋','help','verb',{say:'help me'}),B('✋','stop','no'),B('🏁','all done','social')],
   pagesVersion:3,
   pages:{
@@ -303,7 +315,7 @@ function saveLog(){ clearTimeout(logT); logT = setTimeout(async () => { const j 
 function logEv(y, w, p){ if (modeling || editing) return; LOG.push({t:Date.now(), y, w, p}); if (LOG.length > 30000) LOG.splice(0, LOG.length - 30000); saveLog(); }
 
 /* ---------- render ---------- */
-const TABS = [['talk','💬','Talk','Talk'],['core','⭐','Core words','Core'],['schedule','📅','Schedule','Schedule'],['firstthen','➡️','First / Then','1st‑Then'],['timer','⏲️','Timer','Timer'],['calm','🌈','Calm','Calm']];
+const TABS = [['talk','💬','Talk','Talk'],['core','⭐','Core words','Core'],['schedule','📅','Schedule','Schedule'],['firstthen','➡️','First / Then','1st‑Then'],['timer','⏲️','Timer','Timer'],['tap','👆','Tap','Tap'],['calm','🌈','Calm','Calm']];
 const curTab = () => view!=='talk' ? view : page==='corewords' ? 'core' : page==='calm' ? 'calm' : 'talk';
 function tile(b, core){
   return `<button class="t${b.link&&!core?' link':''}${b.hide?' off':''}" style="--k:${K[b.k]||K.other}" data-b="${esc(b.id)}" aria-label="${esc(b.label)}">
@@ -311,7 +323,7 @@ function tile(b, core){
 }
 function render(){
   const P = S.pages[page] || S.pages.home;
-  const custom = ['schedule','firstthen','timer'].includes(view);
+  const custom = ['schedule','firstthen','timer','tap'].includes(view);
   document.body.classList.toggle('editing', editing);
   const short = innerHeight < 520 && innerWidth > innerHeight;   // phone turned sideways
   let cols = P.cols || S.settings.cols;
@@ -337,7 +349,7 @@ function render(){
     <button class="eb" data-a="model">🧑‍🏫 Teaching</button><button class="eb" data-a="settings">Settings</button>
     <button class="eb" data-a="cancel">Undo all</button><button class="eb go" data-a="save">Done</button>`;
   const g = $('grid');
-  if (custom) { g.className = 'free'; g.innerHTML = view==='schedule' ? vSchedule() : view==='firstthen' ? vFirstThen() : vTimer(); if (view==='timer') tmPaint(); }
+  if (custom) { g.className = 'free'; g.innerHTML = view==='schedule' ? vSchedule() : view==='firstthen' ? vFirstThen() : view==='tap' ? vTap() : vTimer(); if (view==='timer') tmPaint(); if (view==='tap') wireTap(); }
   else { g.className = 'grid';
     g.innerHTML = (view==='calm' ? `<div class="breath" aria-live="polite"><div class="ball"></div><div class="bt" id="bt">Breathe in</div></div>` : '') +
       P.buttons.filter(b=>editing||!b.hide).map(b=>tile(b)).join('') + (editing ? `<button class="t add" data-a="add">＋ Add button</button>` : ''); }
@@ -370,6 +382,49 @@ function vFirstThen(){
   return `<div class="vh"><h2>First, then</h2><div class="row"><button class="btn" data-ft="next">Next ▶</button><button class="btn" data-ft="reset">↺ Start again</button></div></div>
     <div class="ft"><button class="ftp${f.done?' done':''}" data-ft="first"><span class="fl">First</span><span class="pic">${pic(f.img)}</span><span class="lb">${esc(f.label)}</span></button>
     <button class="ftp then${f.done?' now':''}" data-ft="then"><span class="fl">Then</span><span class="pic">${pic(t.img)}</span><span class="lb">${esc(t.label)}</span></button></div>`;
+}
+/* ---------- tap pad: every sound is made by the browser, no sound files ---------- */
+const SOUNDS = [['drum','🥁','Drums'],['clap','👏','Clap'],['beat','🎵','Beat'],['bells','🔔','Bells'],['piano','🎹','Piano'],['bubbles','🫧','Bubbles'],['boing','🐸','Boing'],['mix','🎉','Mix']];
+const TAPCOL = ['#e0559a','#2e9e5b','#ef8a1f','#2f7fd1','#e0b400','#8a5cd6','#d93b32','#1fb5a8'];
+let AC = null, beatStep = 0;
+const ac = () => { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; };
+function envl(c, node, t, a, d, peak){ const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); node.connect(g); g.connect(c.destination); }
+function tone(c, type, f, t, a, d, peak, f2){ const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); envl(c, o, t, a, d, peak); o.start(t); o.stop(t + a + d + 0.05); }
+function hiss(c, t, d, peak, ft, ff){ const n = c.createBufferSource(), b = c.createBuffer(1, Math.ceil(c.sampleRate * (d + 0.05)), c.sampleRate), x = b.getChannelData(0);
+  for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; n.buffer = b; const f = c.createBiquadFilter(); f.type = ft; f.frequency.value = ff; n.connect(f); envl(c, f, t, 0.002, d, peak); n.start(t); n.stop(t + d + 0.05); }
+const KICK = (c,t) => tone(c,'sine',160,t,0.003,0.4,0.95,40);
+const TOM = (c,t,f) => tone(c,'sine',f,t,0.003,0.3,0.8,f*0.55);
+const SNARE = (c,t) => { hiss(c,t,0.2,0.5,'highpass',1500); tone(c,'triangle',230,t,0.002,0.1,0.35,140); };
+const HAT = (c,t) => hiss(c,t,0.06,0.35,'highpass',7000);
+const CLAP = (c,t) => [0,0.011,0.022,0.033].forEach(o => hiss(c,t+o,o===0.033?0.14:0.03,0.5,'bandpass',1400));
+const SCALE = [261.6,293.7,329.6,392,440,523.3,587.3,659.3];   // happy notes that always sound good together
+function tapSound(kind, x, y){
+  const c = ac(); if (!c) return; const t = c.currentTime + 0.01;
+  if (kind === 'mix') kind = SOUNDS[Math.floor(Math.random() * (SOUNDS.length - 1))][0];
+  const note = SCALE[Math.min(SCALE.length - 1, Math.floor(x * SCALE.length))] * (y < 0.5 ? 2 : 1);
+  if (kind === 'drum') { if (x < 0.34) KICK(c,t); else if (x < 0.67) TOM(c,t, y < 0.5 ? 260 : 170); else SNARE(c,t); }
+  else if (kind === 'clap') CLAP(c,t);
+  else if (kind === 'beat') { [KICK,HAT,SNARE,HAT][beatStep++ % 4](c,t); }
+  else if (kind === 'bells') { tone(c,'sine',note*2,t,0.004,1.6,0.5); tone(c,'sine',note*5.4,t,0.004,0.5,0.12); }
+  else if (kind === 'piano') { tone(c,'triangle',note,t,0.006,1.1,0.6); tone(c,'sine',note*2,t,0.006,0.5,0.15); }
+  else if (kind === 'bubbles') tone(c,'sine',250 + x*250,t,0.01,0.14,0.6,900 + y*500);
+  else if (kind === 'boing') tone(c,'triangle',700 - y*200,t,0.005,0.35,0.6,120);
+  return kind;
+}
+function vTap(){
+  const cur = S.settings.tapSound || 'drum';
+  return `<div class="sndrow" role="group" aria-label="Choose a sound">${SOUNDS.map(([k,e,l]) => `<button class="btn snd" data-snd="${k}" aria-pressed="${cur===k}"><span aria-hidden="true">${e}</span> ${l}</button>`).join('')}</div>
+    <div class="tapz" id="tapz" aria-label="Tap anywhere to make a sound"><span class="taph">Tap anywhere!</span></div>`;
+}
+function wireTap(){
+  const z = $('tapz'); if (!z) return;
+  document.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { S.settings.tapSound = b.dataset.snd; beatStep = 0; ac(); store(); render(); });
+  z.onpointerdown = e => { e.preventDefault(); const r = z.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    const k = tapSound(S.settings.tapSound || 'drum', x, y) || 'drum', em = (SOUNDS.find(s => s[0]===k) || SOUNDS[0])[1], col = TAPCOL[Math.floor(Math.random()*TAPCOL.length)];
+    const h = z.querySelector('.taph'); if (h) h.remove();
+    const rip = document.createElement('span'); rip.className = 'rip'; rip.style.cssText = `left:${e.clientX-r.left}px;top:${e.clientY-r.top}px;--c:${col}`;
+    const pop = document.createElement('span'); pop.className = 'pop'; pop.textContent = em; pop.style.cssText = `left:${e.clientX-r.left}px;top:${e.clientY-r.top}px`;
+    z.append(rip, pop); setTimeout(() => { rip.remove(); pop.remove(); }, 850); };
 }
 /* ---------- timer ---------- */
 const tm = {total:0, left:0, run:false, end:0, iv:null};

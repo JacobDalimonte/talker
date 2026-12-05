@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without Wi-Fi.
 // Change VERSION whenever you upload new files so devices pick up the update.
-const VERSION = 'talker-v9';
+const VERSION = 'talker-v10';
 const FILES = [
   './', 'index.html', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
