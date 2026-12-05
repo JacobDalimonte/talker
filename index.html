@@ -296,13 +296,14 @@ let voices = [], curAudio = null;
 const loadV = () => { try { voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){} };
 if ('speechSynthesis' in window) { loadV(); speechSynthesis.onvoiceschanged = loadV; }
 const mkU = t => { if (/^\s*I[.!?]?\s*$/.test(String(t))) t = 'eye';   /* on its own, voices read "I" as the letter */
-  const u = new SpeechSynthesisUtterance(t); u.rate = S.settings.rate; u.lang='en-CA'; const v = voices.find(v => v.voiceURI===S.settings.voice); if (v) u.voice = v; return u; };
+  const u = new SpeechSynthesisUtterance(t); u.volume = 1; u.rate = S.settings.rate; u.lang='en-CA'; const v = voices.find(v => v.voiceURI===S.settings.voice); if (v) u.voice = v; return u; };
 const hush = () => { try { speechSynthesis.cancel(); } catch(e){} if (curAudio) { try { curAudio.pause(); } catch(e){} curAudio = null; } };
 function speak(t){
   hush(); if (!('speechSynthesis' in window)) { toast('Speech is not available on this device'); return; }
   try { speechSynthesis.speak(mkU(t)); } catch(e){}
 }
-const playAudio = src => new Promise(r => { try { const a = new Audio(src); curAudio = a; a.onended = r; a.onerror = r; a.play().catch(r); } catch(e){ r(); } });
+const playAudio = src => new Promise(r => { try { const a = new Audio(src); curAudio = a;
+    try { const c = ac(); if (c) c.createMediaElementSource(a).connect(bus(c)); } catch(e){}   /* recorded voices get the same loud boost */ a.onended = r; a.onerror = r; a.play().catch(r); } catch(e){ r(); } });
 const ttsP = t => new Promise(r => { if (!('speechSynthesis' in window)) return r(); let done = false; const fin = () => { if (!done) { done = true; r(); } };
   try { const u = mkU(t); u.onend = fin; u.onerror = fin; speechSynthesis.speak(u); } catch(e){ fin(); } setTimeout(fin, 900 + t.length*110); });
 function sayItem(b){ hush(); if (b.audio) playAudio(b.audio); else speak(b.say); }
@@ -398,7 +399,10 @@ const SOUNDS = [['drum','🥁','Drums'],['clap','👏','Clap'],['beat','🎵','B
 const TAPCOL = ['#e0559a','#2e9e5b','#ef8a1f','#2f7fd1','#e0b400','#8a5cd6','#d93b32','#1fb5a8'];
 let AC = null, beatStep = 0;
 const ac = () => { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; };
-function envl(c, node, t, a, d, peak){ const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); node.connect(g); g.connect(c.destination); }
+function envl(c, node, t, a, d, peak){ const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); node.connect(g); g.connect(bus(c)); }
+/* everything goes through one loud bus: a boost, then a limiter so loud taps don't crackle */
+function bus(c){ if (!c._bus) { const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 4; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.12;
+  const boost = c.createGain(); boost.gain.value = 3; boost.connect(comp); const out = c.createGain(); out.gain.value = 1.25; comp.connect(out); out.connect(c.destination); c._bus = boost; } return c._bus; }
 function tone(c, type, f, t, a, d, peak, f2){ const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); envl(c, o, t, a, d, peak); o.start(t); o.stop(t + a + d + 0.05); }
 function hiss(c, t, d, peak, ft, ff){ const n = c.createBufferSource(), b = c.createBuffer(1, Math.ceil(c.sampleRate * (d + 0.05)), c.sampleRate), x = b.getChannelData(0);
   for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; n.buffer = b; const f = c.createBiquadFilter(); f.type = ft; f.frequency.value = ff; n.connect(f); envl(c, f, t, 0.002, d, peak); n.start(t); n.stop(t + d + 0.05); }
