@@ -155,6 +155,10 @@ input[type=range]{width:100%;height:44px}
 @media(max-width:600px){.ft{grid-template-columns:1fr}.breath{min-height:110px}.ball{width:80px;height:80px}}
 </style>
 <style data-own>
+/* ---- video picture buttons ---- */
+.t .pic.vthumb{width:100%;flex:1;min-height:0;font-size:0;border-radius:12px;overflow:hidden;background:#000}
+.t .pic.vthumb img{width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:cover;border-radius:0}
+.grid.vids{height:auto;grid-auto-rows:auto;align-content:start}.grid.vids .t{padding:6px 6px 8px;gap:6px;justify-content:flex-start;container-type:normal}.grid.vids .t .lb{font-size:clamp(14px,2.2vw,22px)}.grid.vids .t .lb{flex:none}.grid.vids .t .pic.vthumb{flex:none;height:auto;aspect-ratio:16/9}
 /* ---- tap pad ---- */
 .sndrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;flex:none}
 .snd{flex:none;font-size:18px;min-height:52px}.snd[aria-pressed=true]{background:#1f7a4c;border-color:#1f7a4c;color:#fff}
@@ -317,9 +321,13 @@ function logEv(y, w, p){ if (modeling || editing) return; LOG.push({t:Date.now()
 /* ---------- render ---------- */
 const TABS = [['talk','💬','Talk','Talk'],['core','⭐','Core words','Core'],['schedule','📅','Schedule','Schedule'],['firstthen','➡️','First / Then','1st‑Then'],['timer','⏲️','Timer','Timer'],['tap','👆','Tap','Tap'],['calm','🌈','Calm','Calm']];
 const curTab = () => view!=='talk' ? view : page==='corewords' ? 'core' : page==='calm' ? 'calm' : 'talk';
+/* YouTube buttons show the video's own picture, so he knows which video it is */
+const ytId = u => { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; };
+document.addEventListener('error', e => { const im = e.target; if (im && im.classList && im.classList.contains('yt')) { const s = im.parentNode; s.classList.remove('vthumb'); s.textContent = im.dataset.fb || '▶️'; } }, true);
 function tile(b, core){
+  const yt = !core && !/^data:/.test(b.img || '') ? ytId(b.url) : '';
   return `<button class="t${b.link&&!core?' link':''}${b.hide?' off':''}" style="--k:${K[b.k]||K.other}" data-b="${esc(b.id)}" aria-label="${esc(b.label)}">
-    <span class="pic">${pic(b.img)}</span><span class="lb">${esc(b.label)}</span>${b.audio?'<span class="mic" aria-hidden="true">🎙️</span>':''}${b.url?'<span class="mic" aria-hidden="true">▶️</span>':''}</button>`;
+    ${yt ? `<span class="pic vthumb"><img class="yt" alt="" src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" data-fb="${esc(b.img)}"></span>` : `<span class="pic">${pic(b.img)}</span>`}<span class="lb">${esc(b.label)}</span>${b.audio?'<span class="mic" aria-hidden="true">🎙️</span>':''}${b.url?'<span class="mic" aria-hidden="true">▶️</span>':''}</button>`;
 }
 function render(){
   const P = S.pages[page] || S.pages.home;
@@ -329,6 +337,8 @@ function render(){
   let cols = P.cols || S.settings.cols;
   if (short) cols = Math.min(8, Math.max(cols, Math.round(cols * 1.5)));
   else if (innerWidth < 600) cols = Math.min(cols, 4);
+  const vids = !custom && !editing && P.buttons.some(b => !b.hide) && P.buttons.filter(b => !b.hide).every(b => ytId(b.url));
+  if (vids) cols = innerWidth < 600 || innerHeight > innerWidth ? 2 : short ? 4 : 3;   // a page of videos gets big picture buttons
   document.documentElement.style.setProperty('--cols', cols);
   document.documentElement.style.setProperty('--rmin', short ? '76px' : innerWidth < 600 ? (cols >= 5 ? '72px' : '96px') : cols >= 6 ? '96px' : '120px');
   const name = custom ? TABS.find(t=>t[0]===view)[2] : P.name;
@@ -350,8 +360,8 @@ function render(){
     <button class="eb" data-a="cancel">Undo all</button><button class="eb go" data-a="save">Done</button>`;
   const g = $('grid');
   if (custom) { g.className = 'free'; g.innerHTML = view==='schedule' ? vSchedule() : view==='firstthen' ? vFirstThen() : view==='tap' ? vTap() : vTimer(); if (view==='timer') tmPaint(); if (view==='tap') wireTap(); }
-  else { g.className = 'grid';
-    g.innerHTML = (view==='calm' ? `<div class="breath" aria-live="polite"><div class="ball"></div><div class="bt" id="bt">Breathe in</div></div>` : '') +
+  else { g.className = vids ? 'grid vids' : 'grid';
+    g.innerHTML = (view==='calm' && page==='calm' ? `<div class="breath" aria-live="polite"><div class="ball"></div><div class="bt" id="bt">Breathe in</div></div>` : '') +
       P.buttons.filter(b=>editing||!b.hide).map(b=>tile(b)).join('') + (editing ? `<button class="t add" data-a="add">＋ Add button</button>` : ''); }
   $('core').innerHTML = S.core.filter(b=>editing||!b.hide).map(b=>tile(b,true)).join('');
   requestAnimationFrame(fitLabels);
