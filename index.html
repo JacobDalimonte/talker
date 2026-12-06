@@ -381,7 +381,7 @@ const TABS = [['talk','💬','Talk','Talk'],['core','⭐','Core words','Core'],[
 const curTab = () => view==='bubbles' ? 'calm' : view!=='talk' ? view : page==='corewords' ? 'core' : page==='calm' ? 'calm' : 'talk';
 /* YouTube buttons show the video's own picture, so he knows which video it is */
 const ytId = u => { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; };
-document.addEventListener('error', e => { const im = e.target; if (im && im.classList && im.classList.contains('yt')) { const s = im.parentNode; s.classList.remove('vthumb'); s.textContent = im.dataset.fb || '▶️'; } }, true);
+document.addEventListener('error', e => { const im = e.target; if (im && im.classList && im.classList.contains('yt')) { const s = im.parentNode; s.classList.remove('vthumb','webpic'); s.textContent = im.dataset.fb || '▶️'; } }, true);
 function tile(b, core){
   const yt = !core && !/^data:/.test(b.img || '') ? (ytId(b.url) || (/^[\w-]{11}$/.test(b.thumb || '') ? b.thumb : '')) : '';
   const web = !core && !yt && !/^data:/.test(b.img || '') && /^https:\/\//.test(b.imgUrl || '') ? b.imgUrl : '';
