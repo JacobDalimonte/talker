@@ -160,6 +160,16 @@ input[type=range]{width:100%;height:44px}
 .t .pic.vthumb img{width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:cover;border-radius:0}
 .grid.vids{height:auto;grid-auto-rows:auto;align-content:start}.grid.vids .t{padding:6px 6px 8px;gap:6px;justify-content:flex-start;container-type:normal}.grid.vids .t .lb{font-size:clamp(14px,2.2vw,22px)}.grid.vids .t .lb{flex:none}.grid.vids .t .pic.vthumb{flex:none;height:auto;aspect-ratio:16/9}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- bubbles ---- */
+.bubgo{font-size:18px;min-height:52px}
+.bubz{flex:1;min-height:240px;position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(light-dark(#e9f5ff,#14202c),light-dark(#f4ecff,#1f1a2c));touch-action:manipulation}
+.bub{position:absolute;bottom:-180px;border-radius:50%;border:2px solid hsl(var(--h) 80% 75% / .8);padding:0;cursor:pointer;
+  background:radial-gradient(circle at 32% 28%,#fffc 0 8%,transparent 14%),radial-gradient(circle at 50% 50%,hsl(var(--h) 90% 85% / .15) 55%,hsl(var(--h) 85% 70% / .45) 100%);
+  box-shadow:inset 0 0 18px hsl(var(--h) 90% 80% / .5);animation:bubrise var(--d) linear forwards}
+@keyframes bubrise{0%{transform:translate(0,0)}50%{transform:translate(var(--sway),calc(var(--rise) / 2))}100%{transform:translate(0,var(--rise))}}
+.bub.popd{animation:bubpop .22s ease-out forwards;pointer-events:none}
+@keyframes bubpop{to{transform:scale(1.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){.bub{animation:none}.bub.popd{opacity:0}}
 /* ---- tap pad ---- */
 .sndrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;flex:none}
 .snd{flex:none;font-size:18px;min-height:52px}.snd[aria-pressed=true]{background:#1f7a4c;border-color:#1f7a4c;color:#fff}
@@ -346,7 +356,7 @@ function logEv(y, w, p){ if (modeling || editing) return; LOG.push({t:Date.now()
 
 /* ---------- render ---------- */
 const TABS = [['talk','💬','Talk','Talk'],['core','⭐','Core words','Core'],['schedule','📅','Schedule','Schedule'],['firstthen','➡️','First / Then','1st‑Then'],['timer','⏲️','Timer','Timer'],['tap','👆','Tap','Tap'],['calm','🌈','Calm','Calm']];
-const curTab = () => view!=='talk' ? view : page==='corewords' ? 'core' : page==='calm' ? 'calm' : 'talk';
+const curTab = () => view==='bubbles' ? 'calm' : view!=='talk' ? view : page==='corewords' ? 'core' : page==='calm' ? 'calm' : 'talk';
 /* YouTube buttons show the video's own picture, so he knows which video it is */
 const ytId = u => { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; };
 document.addEventListener('error', e => { const im = e.target; if (im && im.classList && im.classList.contains('yt')) { const s = im.parentNode; s.classList.remove('vthumb'); s.textContent = im.dataset.fb || '▶️'; } }, true);
@@ -357,7 +367,7 @@ function tile(b, core){
 }
 function render(){
   const P = S.pages[page] || S.pages.home;
-  const custom = ['schedule','firstthen','timer','tap'].includes(view);
+  const custom = ['schedule','firstthen','timer','tap','bubbles'].includes(view);
   document.body.classList.toggle('editing', editing);
   const short = innerHeight < 520 && innerWidth > innerHeight;   // phone turned sideways
   let cols = P.cols || S.settings.cols;
@@ -367,7 +377,7 @@ function render(){
   if (vids) cols = innerWidth < 600 || innerHeight > innerWidth ? 2 : short ? 4 : 3;   // a page of videos gets big picture buttons
   document.documentElement.style.setProperty('--cols', cols);
   document.documentElement.style.setProperty('--rmin', short ? '76px' : innerWidth < 600 ? (cols >= 5 ? '72px' : '96px') : cols >= 6 ? '96px' : '120px');
-  const name = custom ? TABS.find(t=>t[0]===view)[2] : P.name;
+  const name = custom ? (view==='bubbles' ? 'Bubbles' : TABS.find(t=>t[0]===view)[2]) : P.name;
   const back = `<button class="ib" id="back" aria-label="Back" ${hist.length&&!custom?'':'disabled'}>◀</button>
     <button class="ib" id="home" aria-label="Home" ${page==='home'&&view==='talk'?'disabled':''}>🏠</button>`;
   const mid = S.settings.strip
@@ -385,9 +395,9 @@ function render(){
     <button class="eb" data-a="model">🧑‍🏫 Teaching</button><button class="eb" data-a="settings">Settings</button>
     <button class="eb" data-a="cancel">Undo all</button><button class="eb go" data-a="save">Done</button>`;
   const g = $('grid');
-  if (custom) { g.className = 'free'; g.innerHTML = view==='schedule' ? vSchedule() : view==='firstthen' ? vFirstThen() : view==='tap' ? vTap() : vTimer(); if (view==='timer') tmPaint(); if (view==='tap') wireTap(); }
+  if (custom) { g.className = 'free'; g.innerHTML = view==='schedule' ? vSchedule() : view==='firstthen' ? vFirstThen() : view==='tap' ? vTap() : view==='bubbles' ? vBubbles() : vTimer(); if (view==='timer') tmPaint(); if (view==='tap') wireTap(); if (view==='bubbles') wireBubbles(); }
   else { g.className = vids ? 'grid vids' : 'grid';
-    g.innerHTML = (view==='calm' && page==='calm' ? `<div class="breath" aria-live="polite"><div class="ball"></div><div class="bt" id="bt">Breathe in</div></div>` : '') +
+    g.innerHTML = (view==='calm' && page==='calm' ? `<div class="breath"><div class="ball"></div><div class="bt" id="bt" aria-live="polite">Breathe in</div><button class="btn bubgo" data-tab="bubbles">🫧 Pop bubbles</button></div>` : '') +
       P.buttons.filter(b=>editing||!b.hide).map(b=>tile(b)).join('') + (editing ? `<button class="t add" data-a="add">＋ Add button</button>` : ''); }
   $('core').innerHTML = S.core.filter(b=>editing||!b.hide).map(b=>tile(b,true)).join('');
   requestAnimationFrame(fitLabels);
@@ -459,12 +469,13 @@ let beatStep = 0;
 const setSession = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch(e){} };
 ['touchend','click'].forEach(ev => document.addEventListener(ev, () => setSession('playback'), {passive:true, once:true}));
 const pool = {};
-function playSnd(id){
+function playSnd(id, rate){
   const src = SND[id]; if (!src) return;
   const list = pool[id] || (pool[id] = []);
   let a = list.find(x => x.paused || x.ended);
   if (!a) { if (list.length < 6) { a = new Audio(src); a.preload = 'auto'; list.push(a); } else a = list[0]; }   // up to 6 at once so fast taps overlap
   try { a.currentTime = 0; } catch(e){}
+  a.preservesPitch = a.webkitPreservesPitch = false; a.playbackRate = rate || 1;   // a little higher or lower each pop
   a.volume = 1; const p = a.play(); if (p && p.catch) p.catch(() => {});
 }
 function tapSound(kind, x, y){
@@ -500,6 +511,33 @@ function wireTap(){
   z.onpointerup = e => { if (e.pointerType !== 'mouse') hit(e); };
   z.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const r = z.getBoundingClientRect(); hit({clientX: r.left + r.width*Math.random(), clientY: r.top + r.height*Math.random()}); } };
   z.tabIndex = 0;
+}
+/* ---------- bubbles (from the Calm screen): slow bubbles float up, tap one to pop it ---------- */
+function vBubbles(){
+  return `<div class="vh"><h2>Pop the bubbles</h2><button class="btn" data-tab="calm">🌈 Back to Calm</button></div>
+    <div class="bubz" id="bubz" aria-label="Bubbles floating up. Tap a bubble to pop it."></div>`;
+}
+function wireBubbles(){
+  const z = $('bubz'); if (!z) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const add = () => {
+    if (!document.body.contains(z)) return clearInterval(z._iv);
+    if (z.childElementCount >= 12) return;
+    const r = z.getBoundingClientRect(), size = 70 + Math.random() * 90, hue = Math.floor(Math.random() * 360);
+    const b = document.createElement('button'); b.className = 'bub'; b.setAttribute('aria-label', 'Bubble');
+    b.style.cssText = `width:${size}px;height:${size}px;left:${Math.random() * Math.max(10, r.width - size)}px;--h:${hue};--rise:${-(r.height + size + 40)}px;--d:${9 + Math.random() * 7}s;--sway:${(Math.random() * 40 - 20).toFixed(0)}px`;
+    if (calm) { b.style.top = `${Math.random() * Math.max(10, r.height - size)}px`; b.style.bottom = 'auto'; }
+    b.onanimationend = ev => { if (ev.animationName === 'bubrise' || ev.animationName === 'bubpop') b.remove(); };
+    z.append(b);
+  };
+  const pop = b => { if (b.classList.contains('popd')) return; b.classList.add('popd'); playSnd('pop-bubble', 0.8 + Math.random() * 0.5);
+    if (calm) setTimeout(() => b.remove(), 150); };
+  /* a finger counts as a tap for sound when it lifts (iPhone/iPad rule); a mouse pops on press */
+  z.onpointerdown = e => { const b = e.target.closest('.bub'); if (b && e.pointerType === 'mouse') pop(b); };
+  z.onpointerup = e => { const b = e.target.closest('.bub'); if (b && e.pointerType !== 'mouse') pop(b); };
+  z.onclick = e => { const b = e.target.closest('.bub'); if (b && e.detail === 0) pop(b); };   // keyboard Enter/Space
+  for (let i = 0; i < 5; i++) setTimeout(add, i * 350);
+  clearInterval(z._iv); z._iv = setInterval(add, 1100);
 }
 /* ---------- timer ---------- */
 const tm = {total:0, left:0, run:false, end:0, iv:null};
