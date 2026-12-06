@@ -330,6 +330,16 @@ const DEFAULT = {
 };
 /* The App Store version starts without the family's own video pages; a grown-up can add videos in edit mode. */
 if (window.APP_NATIVE) { delete DEFAULT.pages.cars; delete DEFAULT.pages.videos; }
+/* The App Store version uses plain words instead of brand names; Nicky's own version keeps his words. */
+if (window.APP_NATIVE) {
+  const GENERIC = {"goldfish crackers":["crackers","crackers"],"ketchup crispers":["chips","chips"],"bear paws":["cookies","cookies"],
+    "youtube":["videos","watch videos"],"cars movie":["movie","watch a movie"]};
+  Object.values(DEFAULT.pages).forEach(pg => {
+    pg.buttons = pg.buttons.filter(b => b.label.toLowerCase() !== "mcdonald's fries");
+    pg.buttons.forEach(b => { const g = GENERIC[b.label.toLowerCase()]; if (g) { b.label = g[0]; b.say = g[1]; } });
+  });
+  EMO.forEach(e => { const g = GENERIC[e[1].toLowerCase()]; if (g) e[1] = g[0]; });
+}
 
 /* ---------- storage: IndexedDB on this device (room for lots of photos), localStorage as a fallback ---------- */
 const LS = 'talker-v1';
