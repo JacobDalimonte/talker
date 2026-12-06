@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the device so it opens without Wi-Fi.
 // Change VERSION whenever you upload new files so devices pick up the update.
-const VERSION = 'talker-v17';
+const VERSION = 'talker-v18';
 const FILES = [
   './', 'index.html', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
@@ -20,7 +20,7 @@ self.addEventListener('activate', e => {
 
 // Video pictures from YouTube: keep a copy so they still show without Wi-Fi.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).hostname !== 'i.ytimg.com') return;
+  if (e.request.method !== 'GET' || !['i.ytimg.com','yt3.ggpht.com'].includes(new URL(e.request.url).hostname)) return;
   e.respondWith(caches.open('thumbs').then(c => c.match(e.request).then(hit => hit ||
     fetch(e.request).then(r => { c.put(e.request, r.clone()); return r; }))));
 });

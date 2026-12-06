@@ -160,6 +160,13 @@ input[type=range]{width:100%;height:44px}
 .t .pic.vthumb img{width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:cover;border-radius:0}
 .grid.vids{height:auto;grid-auto-rows:auto;align-content:start}.grid.vids .t{padding:6px 6px 8px;gap:6px;justify-content:flex-start;container-type:normal}.grid.vids .t .lb{font-size:clamp(14px,2.2vw,22px)}.grid.vids .t .lb{flex:none}.grid.vids .t .pic.vthumb{flex:none;height:auto;aspect-ratio:16/9}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- big buttons (Hey Bear, Cars, Pop bubbles): two across and two down ---- */
+.grid .t.big{grid-column:span 2;grid-row:span 2}
+.grid:has(.t.big){grid-auto-flow:row dense}
+.t.big .lb{font-size:clamp(18px,min(10cqh,8cqw),34px)}
+.t .pic.webpic{width:auto;aspect-ratio:1;height:auto;flex:1;min-height:0;max-width:100%;font-size:0}
+.t .pic.webpic img{width:100%;height:100%;object-fit:contain;border-radius:50%;max-width:none;aspect-ratio:1}
+.t.big .pic.vthumb{width:100%}
 /* ---- bubbles ---- */
 .bubgo{font-size:18px;min-height:52px}
 .bubz{flex:1;min-height:240px;position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(light-dark(#e9f5ff,#14202c),light-dark(#f4ecff,#1f1a2c));touch-action:manipulation}
@@ -263,14 +270,17 @@ EMO.push(['☀️','wake up'],['👕','get dressed'],['🥣','breakfast'],['🍽
 const K = {social:'#e0559a',verb:'#2e9e5b',noun:'#ef8a1f',desc:'#2f7fd1',people:'#e0b400',feel:'#8a5cd6',no:'#d93b32',other:'#7d8a93'};
 const KN = {social:'Social / greetings',verb:'Actions',noun:'Things',desc:'Describing',people:'People',feel:'Feelings',no:'Stop / no',other:'Other'};
 let n = 0; const id = () => 'b' + Date.now().toString(36) + (n++);
-const B = (img,label,k,o={}) => ({id:id(),img,label,say:o.say||label,k,link:o.link||'',...(o.url?{url:o.url}:{})});
+const B = (img,label,k,o={}) => ({id:id(),img,label,say:o.say||label,k,link:o.link||'',...(o.url?{url:o.url}:{}),...(o.big?{big:true}:{}),...(o.imgUrl?{imgUrl:o.imgUrl}:{}),...(o.thumb?{thumb:o.thumb}:{}),...(o.go?{go:o.go}:{})});
+/* the Hey Bear Sensory logo (their YouTube channel picture) and a Cars clip picture, so he recognises them; the emoji shows if they can't load */
+const HEYBEAR = 'https://yt3.ggpht.com/ytc/AIdro_lNUzp-1G7I3tr83B9pesvrq283jRUOqs-ojD98QQFNJujt=s400-c-k-c0x00ffffff-no-rj';
+const BIG_CALM = () => [B('🐻','Hey Bear Sensory','noun',{link:'videos',big:true,imgUrl:HEYBEAR}),B('🏎️','Cars','noun',{link:'cars',big:true,thumb:'fdGWRq1dVBA'}),B('🫧','Pop bubbles','verb',{go:'bubbles',big:true})];
 const YT = v => 'https://www.youtube.com/watch?v=' + v;
 const I = (img,label) => ({id:id(),img,label,done:false});
 
 const DEFAULT = {
   settings:{cols:4,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{core:true,schedule:true,firstthen:true,timer:true,tap:true,calm:true},tapSound:'drum'},
   core:[B('👍','yes','social'),B('👎','no','no'),B('➕','more','verb'),B('🙋','help','verb',{say:'help me'}),B('✋','stop','no'),B('🏁','all done','social')],
-  pagesVersion:3,
+  pagesVersion:4,
   pages:{
     home:{name:'Home',buttons:[B('🫴','I want','verb'),B('🍝','Eat','noun',{link:'food'}),B('🍪','Snacks','noun',{link:'snacks'}),B('🧃','Drink','noun',{link:'drinks'}),
       B('🧸','Play','verb',{link:'play'}),B('🌳','Go','verb',{link:'places'}),B('👨‍👩‍👦','People','people',{link:'people'}),B('😊','Feelings','feel',{link:'feelings'}),
@@ -286,8 +296,10 @@ const DEFAULT = {
       B('🚫','not','no'),B('🟢','go','verb'),B('🛑','stop','no'),B('🤝','help','verb'),B('🍽️','eat','verb'),B('🥤','drink','verb'),
       B('🧸','play','verb'),B('👀','look','verb'),B('📂','open','verb'),B('🔄','turn','verb'),B('📥','in','desc'),B('📤','out','desc'),
       B('⬆️','up','desc'),B('⬇️','down','desc'),B('💡','on','desc'),B('📴','off','desc'),B('🐘','big','desc'),B('🔁','again','desc')]},
-    calm:{name:'Calm',buttons:[B('🎧','headphones','noun',{say:'I need my headphones'}),B('🤫','quiet','feel',{say:'I need quiet'}),B('🤗','hug','social',{say:'I need a hug'}),B('⏸️','break','verb',{say:'I need a break'}),B('🛌','blanket','noun',{say:'I want my blanket'}),B('💧','water','noun',{say:'I want water'}),B('🌬️','deep breath','verb',{say:'deep breath'}),B('🙋','help','verb',{say:'help me please'}),B('🌙','Moon videos','noun',{link:'videos'})]},
-    videos:{name:'Moon videos',buttons:[B('🌙','Mindful Moon','noun',{url:YT('UyANUnGoGcE')}),B('🌜','Moon 30 min','noun',{say:'Mindful Moon',url:YT('zaR7Nexlw7c')}),B('😴','Moon 2 hours','noun',{say:'Mindful Moon bedtime',url:YT('tbCROvy-IcY')}),B('💤','Moon dreamscape','noun',{say:'Lullaby dreamscape',url:YT('BSejym74y64')}),
+    calm:{name:'Calm',buttons:[...BIG_CALM(),B('🎧','headphones','noun',{say:'I need my headphones'}),B('🤫','quiet','feel',{say:'I need quiet'}),B('🤗','hug','social',{say:'I need a hug'}),B('⏸️','break','verb',{say:'I need a break'}),B('🛌','blanket','noun',{say:'I want my blanket'}),B('💧','water','noun',{say:'I want water'}),B('🌬️','deep breath','verb',{say:'deep breath'}),B('🙋','help','verb',{say:'help me please'})]},
+    cars:{name:'Cars',buttons:[B('🏎️','Best Moments','noun',{say:'Lightning McQueen',url:YT('fdGWRq1dVBA')}),B('🛻','McQueen and Mater','noun',{say:'McQueen and Mater',url:YT('vFcIPBvKsWI')}),B('🏁','Opening Races','noun',{say:'Cars race',url:YT('L9ZYdShgtPE')}),B('🚚','Mack Falls Asleep','noun',{url:YT('tbAcQPvtgf0')}),
+      B('🚜','Tractor Tipping','noun',{url:YT('HF0s-pXOHck')}),B('💥','Bumpy Start','noun',{say:'Lightning McQueen',url:YT('gL4TgH5RSGQ')}),B('✈️','Air Mater','noun',{url:YT('YdB9DyjkuuM')}),B('🛣️','Cars on the Road','noun',{url:YT('L3gOf2XDp8Y')})]},
+    videos:{name:'Hey Bear Sensory',buttons:[B('🌙','Mindful Moon','noun',{url:YT('UyANUnGoGcE')}),B('🌜','Moon 30 min','noun',{say:'Mindful Moon',url:YT('zaR7Nexlw7c')}),B('😴','Moon 2 hours','noun',{say:'Mindful Moon bedtime',url:YT('tbCROvy-IcY')}),B('💤','Moon dreamscape','noun',{say:'Lullaby dreamscape',url:YT('BSejym74y64')}),
       B('⭐','Sleepy Stars','noun',{url:YT('m_O2TS-VQO0')}),B('🌈','Rainbow Stars','noun',{url:YT('D9Mu_4oyokk')}),B('🌟','Lullaby Star','noun',{url:YT('rXZqspBbehE')})]}
   },
   schedule:{title:'Today',items:[I('☀️','wake up'),I('🚽','bathroom'),I('👕','get dressed'),I('🥣','breakfast'),I('🪥','brush teeth'),I('👟','shoes on'),I('🏫','school')]},
@@ -303,7 +315,17 @@ async function kvPut(k,v){ const d = await idb(); return new Promise((ok,bad) =>
 const dbGet = () => kvGet('state'), dbPut = v => kvPut('state', v);
 const upPages = v => { if (!v) return v; const ver = v.pagesVersion||1;
   if (ver < 2) v.pages = structuredClone(DEFAULT.pages);
-  else ['corewords','calm','videos'].forEach(k => { if (!v.pages[k]) v.pages[k] = structuredClone(DEFAULT.pages[k]); });
+  else ['corewords','calm','videos','cars'].forEach(k => { if (!v.pages[k]) v.pages[k] = structuredClone(DEFAULT.pages[k]); });
+  if (ver < 4 && v.pages.calm) {   // big Hey Bear, Cars and Pop bubbles buttons at the top of Calm, keeping his own edits
+    const c = v.pages.calm.buttons, big = BIG_CALM();
+    const old = c.find(b => b.link === 'videos');
+    if (old) { Object.assign(old, {label: old.label === 'Moon videos' ? 'Hey Bear Sensory' : old.label, say: old.say === 'Moon videos' ? 'Hey Bear Sensory' : old.say, big: true, imgUrl: HEYBEAR}); if (old.img === '🌙') old.img = '🐻'; c.splice(c.indexOf(old), 1); }
+    const top = [old || big[0]];
+    if (!c.some(b => b.link === 'cars')) top.push(big[1]);
+    if (!c.some(b => b.go === 'bubbles')) top.push(big[2]);
+    c.unshift(...top);
+    if (v.pages.videos && v.pages.videos.name === 'Moon videos') v.pages.videos.name = 'Hey Bear Sensory';
+  }
   v.pagesVersion = DEFAULT.pagesVersion;
   if (!v.schedule) v.schedule = structuredClone(DEFAULT.schedule);
   if (!v.ft) v.ft = structuredClone(DEFAULT.ft);
@@ -361,9 +383,10 @@ const curTab = () => view==='bubbles' ? 'calm' : view!=='talk' ? view : page==='
 const ytId = u => { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; };
 document.addEventListener('error', e => { const im = e.target; if (im && im.classList && im.classList.contains('yt')) { const s = im.parentNode; s.classList.remove('vthumb'); s.textContent = im.dataset.fb || '▶️'; } }, true);
 function tile(b, core){
-  const yt = !core && !/^data:/.test(b.img || '') ? ytId(b.url) : '';
-  return `<button class="t${b.link&&!core?' link':''}${b.hide?' off':''}" style="--k:${K[b.k]||K.other}" data-b="${esc(b.id)}" aria-label="${esc(b.label)}">
-    ${yt ? `<span class="pic vthumb"><img class="yt" alt="" src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" data-fb="${esc(b.img)}"></span>` : `<span class="pic">${pic(b.img)}</span>`}<span class="lb">${esc(b.label)}</span>${b.audio?'<span class="mic" aria-hidden="true">🎙️</span>':''}${b.url?'<span class="mic" aria-hidden="true">▶️</span>':''}</button>`;
+  const yt = !core && !/^data:/.test(b.img || '') ? (ytId(b.url) || (/^[\w-]{11}$/.test(b.thumb || '') ? b.thumb : '')) : '';
+  const web = !core && !yt && !/^data:/.test(b.img || '') && /^https:\/\//.test(b.imgUrl || '') ? b.imgUrl : '';
+  return `<button class="t${b.link&&!core?' link':''}${b.big&&!core?' big':''}${b.hide?' off':''}" style="--k:${K[b.k]||K.other}" data-b="${esc(b.id)}" aria-label="${esc(b.label)}">
+    ${yt ? `<span class="pic vthumb"><img class="yt" alt="" src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" data-fb="${esc(b.img)}"></span>` : web ? `<span class="pic webpic"><img class="yt" alt="" src="${esc(web)}" data-fb="${esc(b.img)}"></span>` : `<span class="pic">${pic(b.img)}</span>`}<span class="lb">${esc(b.label)}</span>${b.audio?'<span class="mic" aria-hidden="true">🎙️</span>':''}${b.url?'<span class="mic" aria-hidden="true">▶️</span>':''}</button>`;
 }
 function render(){
   const P = S.pages[page] || S.pages.home;
@@ -397,7 +420,7 @@ function render(){
   const g = $('grid');
   if (custom) { g.className = 'free'; g.innerHTML = view==='schedule' ? vSchedule() : view==='firstthen' ? vFirstThen() : view==='tap' ? vTap() : view==='bubbles' ? vBubbles() : vTimer(); if (view==='timer') tmPaint(); if (view==='tap') wireTap(); if (view==='bubbles') wireBubbles(); }
   else { g.className = vids ? 'grid vids' : 'grid';
-    g.innerHTML = (view==='calm' && page==='calm' ? `<div class="breath"><div class="ball"></div><div class="bt" id="bt" aria-live="polite">Breathe in</div><button class="btn bubgo" data-tab="bubbles">🫧 Pop bubbles</button></div>` : '') +
+    g.innerHTML = (view==='calm' && page==='calm' ? `<div class="breath"><div class="ball"></div><div class="bt" id="bt" aria-live="polite">Breathe in</div></div>` : '') +
       P.buttons.filter(b=>editing||!b.hide).map(b=>tile(b)).join('') + (editing ? `<button class="t add" data-a="add">＋ Add button</button>` : ''); }
   $('core').innerHTML = S.core.filter(b=>editing||!b.hide).map(b=>tile(b,true)).join('');
   requestAnimationFrame(fitLabels);
@@ -608,6 +631,7 @@ document.addEventListener('click', e => {
   const b = find(t.dataset.b); if (!b) return;
   if (editing) return editBtn(b);
   t.classList.add('hit'); setTimeout(()=>t.classList.remove('hit'),150);
+  if (b.go) { sayItem(b); tab(b.go); return; }
   if (b.link && S.pages[b.link]) { go(b.link); return; }
   if (b.url) { sayItem(b); logEv('w', b.label, (S.pages[page]||{}).name || ''); openUrl(b.url); return; }
   const isCore = S.core.includes(b);
