@@ -613,10 +613,19 @@ document.addEventListener('click', e => {
     it.done = !it.done; store(); render();
     const left = sc.items.filter(x => !x.done); speak(it.done ? (left.length ? `${it.label}, done. Next, ${left[0].label}` : `${it.label}, done. All finished!`) : it.label); return; }
   if (t.dataset.ft) { const f = S.ft;
-    if (t.dataset.ft==='reset') { f.first.done = false; store(); render(); return; }
-    if (t.dataset.ft==='next') { f.first = {...f.then, done:false}; f.then = {img:'⭐',label:'next'}; store(); render(); if (editing) toast('Tap Then to choose what comes next'); else toast('Hold ⚙️ to choose what comes next'); return; }
+    const blank = it => it.img === '⭐' && it.label === 'next';
+    /* Start again goes back to the First / Then pair you set up, not just un-ticks First */
+    if (t.dataset.ft==='reset') {
+      if (f.start) { f.first = {...f.start.first, done:false}; f.then = {...f.start.then}; }
+      else if (blank(f.first)) { f.first = structuredClone(DEFAULT.ft.first); f.then = structuredClone(DEFAULT.ft.then); }
+      else f.first.done = false;
+      store(); render(); speak(`First, ${f.first.label}`); return; }
+    if (t.dataset.ft==='next') {
+      if (blank(f.then)) { toast(editing ? 'Tap Then to choose what comes next' : 'Hold ⚙️ to choose what comes next'); return; }
+      if (!f.start) f.start = {first:{...f.first, done:false}, then:{...f.then}};
+      f.first = {...f.then, done:false}; f.then = {img:'⭐',label:'next'}; store(); render(); if (editing) toast('Tap Then to choose what comes next'); else toast('Hold ⚙️ to choose what comes next'); return; }
     const side = t.dataset.ft, it = f[side];
-    if (editing) return editItem(it, side==='first'?'First':'Then', v => Object.assign(it, v));
+    if (editing) return editItem(it, side==='first'?'First':'Then', v => { Object.assign(it, v); f.start = {first:{...f.first, done:false}, then:{...f.then}}; });   // what you set becomes the Start again pair
     if (side==='first') { it.done = !it.done; store(); render(); speak(it.done ? `${it.label}, done. Now, ${f.then.label}!` : `First, ${it.label}`); }
     else speak(`Then, ${it.label}`); return; }
   const a = t.dataset.a;
