@@ -70,9 +70,19 @@ button{cursor:pointer}
 .lock svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .lock circle{fill:none;stroke:#7fe0a8;stroke-width:4;stroke-dasharray:157;stroke-dashoffset:157}
 .lock.hold circle{transition:stroke-dashoffset 2s linear;stroke-dashoffset:0}
+.pred{display:flex;gap:8px;padding:0 12px 10px;background:var(--bar);overflow-x:auto;scrollbar-width:none}
+.pred[hidden]{display:none}
+.pc{flex:none;min-height:48px;display:flex;align-items:center;gap:8px;padding:0 16px 0 10px;border-radius:14px;border:0;border-left:6px solid var(--k,#bbb);background:#fff;color:#1b2329;font:inherit;font-size:17px;font-weight:700}
+.pc .pic{width:30px;height:30px;font-size:26px;display:grid;place-items:center}.pc .pic img{width:30px;height:30px;object-fit:cover;border-radius:6px}
+.pc:active{transform:scale(.96)}
+.keys{display:flex;flex-direction:column;gap:12px;max-width:900px}
+.keys textarea{width:100%;min-height:120px;font:inherit;font-size:clamp(22px,3.2vw,30px);line-height:1.3;padding:14px 16px;border-radius:16px;border:3px solid #7d8a93;background:var(--tile);color:var(--ink);resize:vertical}
+.kbtns{display:flex;flex-wrap:wrap;gap:10px}.kbtns .btn{min-height:56px;font-size:18px;padding:0 20px}
+.kh{margin:6px 0 0;font-size:18px}.krec{display:flex;flex-wrap:wrap;gap:8px}.krec .btn{min-height:48px;max-width:100%;white-space:normal;text-align:start}
 </style>
 <div id="app">
   <div class="top" id="top"></div>
+  <div class="pred" id="pred" hidden aria-label="Suggested next words"></div>
   <nav class="tabs" id="tabs" hidden></nav>
   <div class="ebar" id="ebar" hidden></div>
   <main class="grid-wrap"><h1 class="sr">Talker</h1><div class="grid" id="grid"></div></main>
@@ -301,7 +311,7 @@ const YT = v => 'https://www.youtube.com/watch?v=' + v;
 const I = (img,label) => ({id:id(),img,label,done:false});
 
 const DEFAULT = {
-  settings:{cols:4,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{core:true,schedule:true,firstthen:true,timer:true,tap:true,calm:true},tapSound:'drum'},
+  settings:{cols:4,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{core:true,keys:true,schedule:true,firstthen:true,timer:true,tap:true,calm:true},tapSound:'drum',predict:true},
   core:[B('👍','yes','social'),B('👎','no','no'),B('➕','more','verb'),B('🙋','help','verb',{say:'help me'}),B('✋','stop','no'),B('🏁','all done','social')],
   pagesVersion:4,
   pages:{
@@ -412,7 +422,7 @@ function saveLog(){ clearTimeout(logT); logT = setTimeout(async () => { const j 
 function logEv(y, w, p){ if (modeling || editing) return; LOG.push({t:Date.now(), y, w, p}); if (LOG.length > 30000) LOG.splice(0, LOG.length - 30000); saveLog(); }
 
 /* ---------- render ---------- */
-const TABS = [['talk','💬','Talk','Talk'],['core','⭐','Core words','Core'],['schedule','📅','Schedule','Schedule'],['firstthen','➡️','First / Then','1st‑Then'],['timer','⏲️','Timer','Timer'],['tap','👆','Tap','Tap'],['calm','🌈','Calm','Calm']];
+const TABS = [['talk','💬','Talk','Talk'],['core','⭐','Core words','Core'],['keys','⌨️','Keyboard','Type'],['schedule','📅','Schedule','Schedule'],['firstthen','➡️','First / Then','1st‑Then'],['timer','⏲️','Timer','Timer'],['tap','👆','Tap','Tap'],['calm','🌈','Calm','Calm']];
 const curTab = () => view==='bubbles' ? 'calm' : view!=='talk' ? view : page==='corewords' ? 'core' : page==='calm' ? 'calm' : 'talk';
 /* YouTube buttons show the video's own picture, so he knows which video it is */
 const ytId = u => { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; };
@@ -425,7 +435,7 @@ function tile(b, core){
 }
 function render(){
   const P = S.pages[page] || S.pages.home;
-  const custom = ['schedule','firstthen','timer','tap','bubbles'].includes(view);
+  const custom = ['schedule','firstthen','timer','tap','bubbles','keys'].includes(view);
   document.body.classList.toggle('editing', editing);
   const short = innerHeight < 520 && innerWidth > innerHeight;   // phone turned sideways
   let cols = P.cols || S.settings.cols;
@@ -444,6 +454,7 @@ function render(){
     : `<div class="title">${esc(name)}</div>`;
   $('top').innerHTML = back + mid + (modeling ? `<button class="ib mdl" id="mdl" aria-label="Stop teaching">🧑‍🏫</button>` : '') +
     `<button class="ib lock" id="lock" aria-label="Hold to edit">${editing?'✏️':'⚙️'}<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="25"/></svg></button>`;
+  paintPred(custom);
   const shown = TABS.filter(t => t[0]==='talk' || S.settings.tabs[t[0]]);
   $('tabs').hidden = shown.length < 2;
   $('tabs').innerHTML = shown.map(([k,e,l,sh]) => `<button class="tab" data-tab="${k}" aria-current="${curTab()===k}" aria-label="${l}"><span class="te" aria-hidden="true">${e}</span><span class="tl" aria-hidden="true">${l}</span><span class="ts" aria-hidden="true">${sh}</span></button>`).join('');
@@ -453,7 +464,7 @@ function render(){
     <button class="eb" data-a="model">🧑‍🏫 Teaching</button><button class="eb" data-a="settings">Settings</button>
     <button class="eb" data-a="cancel">Undo all</button><button class="eb go" data-a="save">Done</button>`;
   const g = $('grid');
-  if (custom) { g.className = 'free'; g.innerHTML = view==='schedule' ? vSchedule() : view==='firstthen' ? vFirstThen() : view==='tap' ? vTap() : view==='bubbles' ? vBubbles() : vTimer(); if (view==='timer') tmPaint(); if (view==='tap') wireTap(); if (view==='bubbles') wireBubbles(); }
+  if (custom) { g.className = 'free'; g.innerHTML = view==='keys' ? vKeys() : view==='schedule' ? vSchedule() : view==='firstthen' ? vFirstThen() : view==='tap' ? vTap() : view==='bubbles' ? vBubbles() : vTimer(); if (view==='timer') tmPaint(); if (view==='tap') wireTap(); if (view==='bubbles') wireBubbles(); if (view==='keys') wireKeys(); }
   else { g.className = vids ? 'grid vids' : 'grid';
     g.innerHTML = (view==='calm' && page==='calm' ? `<div class="breath"><div class="ball"></div><div class="bt" id="bt" aria-live="polite">Breathe in</div></div>` : '') +
       P.buttons.filter(b=>editing||!b.hide).map(b=>tile(b)).join('') + (editing ? `<button class="t add" data-a="add">＋ Add button</button>` : ''); }
@@ -681,7 +692,7 @@ document.addEventListener('click', e => {
   const isCore = S.core.includes(b);
   if (S.settings.speakEach || !S.settings.strip) sayItem(b);
   logEv('w', b.label, isCore ? 'Core row' : (S.pages[page]||{}).name || '');
-  if (S.settings.strip) { strip.push(b); if (strip.length>12) strip.shift(); render(); }
+  if (S.settings.strip) { learnPred(strip[strip.length-1], b); strip.push(b); if (strip.length>12) strip.shift(); render(); }
 });
 
 function openUrl(u){ if (!/^https:\/\//.test(u)) return; if (window.APP_NATIVE) { openOutside(u); return; } const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
@@ -899,16 +910,17 @@ function settings(){
     <label class="f"><span>Speaking speed</span><input type="range" id="rt" min=".5" max="1.4" step=".05" value="${st.rate}"></label>
     <label class="f row" style="gap:12px"><input type="checkbox" id="sp" ${st.strip?'checked':''} style="width:28px;height:28px"> <span style="margin:0">Show the sentence bar across the top</span></label>
     <label class="f row" style="gap:12px"><input type="checkbox" id="se" ${st.speakEach?'checked':''} style="width:28px;height:28px"> <span style="margin:0">Say each word as it's tapped (off: only when the sentence bar is tapped)</span></label>
+    <label class="f row" style="gap:12px"><input type="checkbox" id="pd" ${st.predict!==false?'checked':''} style="width:28px;height:28px"> <span style="margin:0">Suggest next words under the sentence bar (learns from his taps)</span></label>
     <div class="f"><span>Tabs to show</span>${TABS.slice(1).map(([k,e,l])=>`<label class="row" style="gap:12px;margin:6px 0"><input type="checkbox" data-tb="${k}" ${st.tabs[k]?'checked':''} style="width:28px;height:28px"> ${e} ${l}</label>`).join('')}</div>
     <label class="f"><span>PIN to edit (optional)</span><input type="text" id="pin" inputmode="numeric" maxlength="6" value="${esc(st.pin)}" placeholder="No PIN"><p class="note">4 to 6 numbers. Write it down: you'll need it to edit.</p></label>
-    <div class="f"><span>Backup</span><div class="row"><button class="btn" id="bak">💾 Save a backup</button>
+    <div class="f"><span>Backup and Sharing</span><div class="row"><button class="btn" id="bak">💾 Save a backup</button><button class="btn" id="shp">📤 Share pages</button>
       <label class="btn" style="display:inline-flex;align-items:center">📂 Restore a backup<input type="file" id="res" accept=".json,application/json" hidden></label></div>
       <button class="btn del" id="rst" style="margin-top:8px">Start over with the original pages</button>
-      <p class="note">A backup holds every page, word, photo and recording. Keep one in Files or iCloud Drive, and use it to copy these pages to another device.</p></div>
+      <p class="note">A backup holds every page, word, photo and recording. Keep one in Files or iCloud Drive, and use it to copy these pages to another device. Share pages makes the same file without your PIN and settings, to send to school or a speech therapist. Restoring a shared file keeps this device's settings.</p></div>
     <div class="acts"><button class="btn" id="test">🔊 Test voice</button><div class="row"><button class="btn" id="x">Cancel</button><button class="btn pri" id="ok">Save</button></div></div>`);
   const pull = () => { const tabs = {}; $('card').querySelectorAll('[data-tb]').forEach(c => tabs[c.dataset.tb] = c.checked);
-    return {cols:+$('cols').value, voice:$('vo').value, rate:+$('rt').value, strip:$('sp').checked, speakEach:$('se').checked, pin:$('pin').value.replace(/\D/g,''), tabs}; };
-  $('bak').onclick = backup;
+    return {cols:+$('cols').value, voice:$('vo').value, rate:+$('rt').value, strip:$('sp').checked, speakEach:$('se').checked, predict:$('pd').checked, pin:$('pin').value.replace(/\D/g,''), tabs}; };
+  $('bak').onclick = backup; $('shp').onclick = sharePages;
   $('rst').onclick = e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Tap again — your own buttons and photos are erased'; return; }
     S = structuredClone(DEFAULT); snap = structuredClone(S); page = 'home'; view = 'talk'; hist = []; strip = []; close(); render(); store(); toast('Back to the original pages'); };
   $('res').onchange = e => restore(e.target.files[0]);
@@ -917,6 +929,66 @@ function settings(){
   $('ok').onclick = () => { const v = pull(); if (v.pin && v.pin.length < 4) { toast('A PIN needs at least 4 numbers'); return; }
     S.settings = v; if (!v.strip) strip = []; if (view!=='talk' && !v.tabs[view]) { view = 'talk'; page = 'home'; } if (page==='corewords' && !v.tabs.core || page==='calm' && !v.tabs.calm) { view='talk'; page='home'; }
     close(); render(); store(); };
+}
+
+
+/* ---------- share pages with school (no PIN or settings) ---------- */
+async function sharePages(){
+  const d = new Date(), p = x => String(x).padStart(2,'0'); const st = structuredClone(S); delete st.settings;
+  shareFile(`talker-pages-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`, JSON.stringify({app:'talker',kind:'pages',saved:d.toString(),state:st}), 'application/json');
+}
+
+/* ---------- word prediction: learns which word he taps after which, kept on this device ---------- */
+const PREDK = 'talker-pred';
+let PRED = (() => { try { return JSON.parse(localStorage.getItem(PREDK)) || {}; } catch(e){ return {}; } })();
+const STARTERS = {'i want':['more','help','eat','drink','play','go'],'i':['want','like','need','feel','see'],'want':['more','eat','drink','play','go'],
+  'more':['please','eat','drink','play'],'go':['outside','park','home','car'],'i feel':['happy','sad','tired','sick','mad'],'help':['please','me'],'like':['this','that','it']};
+const keyOf = b => String((b && b.label) || '').trim().toLowerCase();
+function learnPred(prev, b){
+  if (modeling || editing || !prev) return; const a = keyOf(prev), n = keyOf(b); if (!a || !n || a===n) return;
+  (PRED[a] = PRED[a] || {})[n] = (PRED[a][n] || 0) + 1; try { localStorage.setItem(PREDK, JSON.stringify(PRED)); } catch(e){}
+}
+function wordIndex(){
+  const m = new Map(); const add = b => { const k = keyOf(b); if (k && !m.has(k) && !b.link && !b.url && !b.go && !b.hide) m.set(k, b); };
+  S.core.forEach(add); (S.pages.corewords ? [S.pages.corewords] : []).concat(Object.values(S.pages)).forEach(p => p.buttons.forEach(add)); return m;
+}
+function predFor(last){
+  const a = keyOf(last), idx = wordIndex(), out = [], seen = new Set([a]);
+  const take = k => { if (out.length < 5 && !seen.has(k) && idx.has(k)) { seen.add(k); out.push(idx.get(k)); } };
+  Object.entries(PRED[a] || {}).sort((x,y) => y[1]-x[1]).forEach(([k]) => take(k));
+  (STARTERS[a] || []).forEach(take);
+  return out;
+}
+let predList = [];
+function paintPred(custom){
+  const el = $('pred'); if (!el) return;
+  predList = (!custom && !editing && S.settings.strip && S.settings.predict !== false && strip.length) ? predFor(strip[strip.length-1]) : [];
+  el.hidden = !predList.length;
+  el.innerHTML = predList.map((b,i) => `<button class="pc" data-pi="${i}" style="--k:${K[b.k]||K.other}"><span class="pic" aria-hidden="true">${pic(b.img)}</span><span>${esc(b.label)}</span></button>`).join('');
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('#pred .pc'); if (!c) return; const b = predList[+c.dataset.pi]; if (!b) return;
+  buzz('LIGHT'); if (S.settings.speakEach) sayItem(b); logEv('w', b.label, 'Suggested');
+  learnPred(strip[strip.length-1], b); strip.push(b); if (strip.length>12) strip.shift(); render();
+});
+
+/* ---------- keyboard: type words to speak ---------- */
+const RECK = 'talker-typed';
+const recentT = () => { try { return JSON.parse(localStorage.getItem(RECK)) || []; } catch(e){ return []; } };
+function keepTyped(s){ const r = [s, ...recentT().filter(x => x.toLowerCase() !== s.toLowerCase())].slice(0, 8); try { localStorage.setItem(RECK, JSON.stringify(r)); } catch(e){} }
+function vKeys(){
+  const r = recentT();
+  return `<div class="vh"><h2>Type to Talk</h2></div>
+    <div class="keys"><textarea id="ktxt" rows="3" maxlength="300" placeholder="Type a word or sentence, then tap Speak" autocapitalize="sentences" aria-label="Words to speak"></textarea>
+    <div class="kbtns"><button class="btn pri" id="kSay">🔊 Speak</button>${S.settings.strip?'<button class="btn" id="kAdd">➕ Add to Sentence</button>':''}<button class="btn" id="kClr">✕ Clear</button></div>
+    ${r.length ? `<h3 class="kh">Recent</h3><div class="krec">${r.map((x,i) => `<button class="btn kr" data-kr="${i}">${esc(x)}</button>`).join('')}</div>` : `<p class="note">Things you type and speak show here so you can say them again with one tap.</p>`}</div>`;
+}
+function wireKeys(){
+  const tx = $('ktxt'); if (!tx) return; const val = () => tx.value.replace(/\s+/g,' ').trim();
+  $('kSay').onclick = () => { const s = val(); if (!s) { tx.focus(); return; } buzz('LIGHT'); speak(s); logEv('w', s, 'Keyboard'); keepTyped(s); };
+  if ($('kAdd')) $('kAdd').onclick = () => { const s = val(); if (!s) { tx.focus(); return; } strip.push({id:'typed', img:'💬', label:s, say:s, k:'other'}); if (strip.length>12) strip.shift(); keepTyped(s); tx.value = ''; render(); };
+  $('kClr').onclick = () => { tx.value = ''; tx.focus(); };
+  document.querySelectorAll('[data-kr]').forEach(bn => bn.onclick = () => { const s = recentT()[+bn.dataset.kr]; if (!s) return; tx.value = s; buzz('LIGHT'); speak(s); logEv('w', s, 'Keyboard'); });
 }
 
 /* ---------- saving ---------- */
@@ -940,6 +1012,7 @@ async function backup(){
 async function restore(f){
   if (!f) return;
   try { const j = JSON.parse(await f.text()); const v = j && j.state ? j.state : j;
+    if (v && !v.settings) v.settings = structuredClone(S.settings);
     if (!valid(v)) throw 0; mig(v); upPages(v);
     S = v; snap = structuredClone(S); page = 'home'; view = 'talk'; hist = []; strip = [];
     await store(); close(); render(); toast('Backup restored');
