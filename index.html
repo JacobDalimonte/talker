@@ -31,6 +31,29 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* App Store build helpers. In a browser this does nothing; inside the iPhone/iPad app it adds
+   gentle haptics and a grown-up check (hold 3 seconds) before any link leaves the app. */
+(function(){
+  var C=window.Capacitor,N=!!(C&&C.isNativePlatform&&C.isNativePlatform()),last=0;
+  window.APP_NATIVE=N;
+  window.buzz=function(s){try{var t=Date.now();if(!N||t-last<120)return;last=t;var H=C.Plugins&&C.Plugins.Haptics;if(H)H.impact({style:s||'LIGHT'})}catch(e){}};
+  function gate(url){
+    var o=document.createElement('div');o.setAttribute('role','dialog');o.setAttribute('aria-label','Grown-up check');
+    o.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(6,10,20,.7);font:600 17px/1.4 system-ui,sans-serif';
+    o.innerHTML='<div style="background:#fff;color:#17324d;border-radius:20px;padding:22px 24px;max-width:340px;width:88%;text-align:center"><h2 style="margin:0 0 6px;font-size:22px">Ask a Grown-Up</h2><p style="margin:0 0 14px">This link opens outside the app. Hold the button for 3 seconds to continue.</p><button type="button" class="gHold" style="position:relative;overflow:hidden;width:100%;min-height:54px;border:0;border-radius:14px;background:#1b6fb8;color:#fff;font:inherit;touch-action:none;-webkit-user-select:none;user-select:none"><span class="gBar" style="position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35)"></span><span style="position:relative">Hold To Open</span></button><button type="button" class="gNo" style="margin-top:10px;width:100%;min-height:46px;border:2px solid #c9d3de;border-radius:14px;background:#fff;color:#17324d;font:inherit">Cancel</button></div>';
+    document.body.appendChild(o);
+    var hold=o.querySelector('.gHold'),bar=o.querySelector('.gBar'),t0=0,raf=0;
+    function stop(){cancelAnimationFrame(raf);t0=0;bar.style.width='0'}
+    function tick(){var p=Math.min(1,(Date.now()-t0)/3000);bar.style.width=(p*100)+'%';if(p>=1){o.remove();window.open(url,'_blank');return}raf=requestAnimationFrame(tick)}
+    hold.addEventListener('pointerdown',function(e){e.preventDefault();try{hold.setPointerCapture(e.pointerId)}catch(_){}t0=Date.now();tick()});
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){hold.addEventListener(ev,stop)});
+    o.querySelector('.gNo').onclick=function(){stop();o.remove()};
+  }
+  window.openOutside=function(url){if(N)gate(url);else window.open(url,'_blank','noopener')};
+  document.addEventListener('click',function(e){if(!N)return;var a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();e.stopPropagation();gate(a.href)},true);
+})();
+</script>
 </head>
 <body>
 <style data-own>
@@ -272,8 +295,8 @@ const KN = {social:'Social / greetings',verb:'Actions',noun:'Things',desc:'Descr
 let n = 0; const id = () => 'b' + Date.now().toString(36) + (n++);
 const B = (img,label,k,o={}) => ({id:id(),img,label,say:o.say||label,k,link:o.link||'',...(o.url?{url:o.url}:{}),...(o.big?{big:true}:{}),...(o.imgUrl?{imgUrl:o.imgUrl}:{}),...(o.thumb?{thumb:o.thumb}:{}),...(o.go?{go:o.go}:{})});
 /* the Hey Bear Sensory logo (their YouTube channel picture) and a Cars clip picture, so he recognises them; the emoji shows if they can't load */
-const HEYBEAR = 'https://yt3.ggpht.com/ytc/AIdro_lNUzp-1G7I3tr83B9pesvrq283jRUOqs-ojD98QQFNJujt=s400-c-k-c0x00ffffff-no-rj';
-const BIG_CALM = () => [B('🐻','Hey Bear Sensory','noun',{link:'videos',big:true,imgUrl:HEYBEAR}),B('🏎️','Cars','noun',{link:'cars',big:true,thumb:'fdGWRq1dVBA'}),B('🫧','Pop bubbles','verb',{go:'bubbles',big:true})];
+const HEYBEAR = window.APP_NATIVE ? '' : 'https://yt3.ggpht.com/ytc/AIdro_lNUzp-1G7I3tr83B9pesvrq283jRUOqs-ojD98QQFNJujt=s400-c-k-c0x00ffffff-no-rj';
+const BIG_CALM = () => window.APP_NATIVE ? [B('🫧','Pop bubbles','verb',{go:'bubbles',big:true})] : [B('🐻','Hey Bear Sensory','noun',{link:'videos',big:true,imgUrl:HEYBEAR}),B('🏎️','Cars','noun',{link:'cars',big:true,thumb:'fdGWRq1dVBA'}),B('🫧','Pop bubbles','verb',{go:'bubbles',big:true})];
 const YT = v => 'https://www.youtube.com/watch?v=' + v;
 const I = (img,label) => ({id:id(),img,label,done:false});
 
@@ -305,6 +328,8 @@ const DEFAULT = {
   schedule:{title:'Today',items:[I('☀️','wake up'),I('🚽','bathroom'),I('👕','get dressed'),I('🥣','breakfast'),I('🪥','brush teeth'),I('👟','shoes on'),I('🏫','school')]},
   ft:{first:{img:'🛁',label:'bath',done:false},then:{img:'📱',label:'iPad'}}
 };
+/* The App Store version starts without the family's own video pages; a grown-up can add videos in edit mode. */
+if (window.APP_NATIVE) { delete DEFAULT.pages.cars; delete DEFAULT.pages.videos; }
 
 /* ---------- storage: IndexedDB on this device (room for lots of photos), localStorage as a fallback ---------- */
 const LS = 'talker-v1';
@@ -315,7 +340,7 @@ async function kvPut(k,v){ const d = await idb(); return new Promise((ok,bad) =>
 const dbGet = () => kvGet('state'), dbPut = v => kvPut('state', v);
 const upPages = v => { if (!v) return v; const ver = v.pagesVersion||1;
   if (ver < 2) v.pages = structuredClone(DEFAULT.pages);
-  else ['corewords','calm','videos','cars'].forEach(k => { if (!v.pages[k]) v.pages[k] = structuredClone(DEFAULT.pages[k]); });
+  else ['corewords','calm','videos','cars'].forEach(k => { if (!v.pages[k] && DEFAULT.pages[k]) v.pages[k] = structuredClone(DEFAULT.pages[k]); });
   if (ver < 4 && v.pages.calm) {   // big Hey Bear, Cars and Pop bubbles buttons at the top of Calm, keeping his own edits
     const c = v.pages.calm.buttons, big = BIG_CALM();
     const old = c.find(b => b.link === 'videos');
@@ -639,7 +664,7 @@ document.addEventListener('click', e => {
   if (a==='save') return save();
   const b = find(t.dataset.b); if (!b) return;
   if (editing) return editBtn(b);
-  t.classList.add('hit'); setTimeout(()=>t.classList.remove('hit'),150);
+  buzz('LIGHT'); t.classList.add('hit'); setTimeout(()=>t.classList.remove('hit'),150);
   if (b.go) { sayItem(b); tab(b.go); return; }
   if (b.link && S.pages[b.link]) { go(b.link); return; }
   if (b.url) { sayItem(b); logEv('w', b.label, (S.pages[page]||{}).name || ''); openUrl(b.url); return; }
@@ -649,7 +674,7 @@ document.addEventListener('click', e => {
   if (S.settings.strip) { strip.push(b); if (strip.length>12) strip.shift(); render(); }
 });
 
-function openUrl(u){ if (!/^https:\/\//.test(u)) return; const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+function openUrl(u){ if (!/^https:\/\//.test(u)) return; if (window.APP_NATIVE) { openOutside(u); return; } const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
 
 /* hold the gear for 2 seconds to edit (and enter the PIN if one is set), so your child can't change things by accident */
 let holdT = null, holdAt = 0;

@@ -1,0 +1,11 @@
+{
+  "appId": "ca.dalimonte.talker",
+  "appName": "Talker",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f3efe6",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}
