@@ -365,7 +365,7 @@ const YT = v => 'https://www.youtube.com/watch?v=' + v;
 const I = (img,label) => ({id:id(),img,label,done:false});
 
 const DEFAULT = {
-  settings:{cols:3,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{core:true,keys:true,schedule:true,firstthen:true,timer:true,tap:true,calm:true},tapSound:'drum',predict:true},
+  settings:{cols:3,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{core:true,keys:true,schedule:true,firstthen:true,timer:true,tap:true,calm:true},tapSound:'drum',predict:true,theme:'auto'},
   core:[B('👍','yes','social'),B('👎','no','no'),B('➕','more','verb'),B('🙋','help','verb',{say:'help me'}),B('✋','stop','no'),B('🏁','all done','social')],
   pagesVersion:5,
   pages:{
@@ -512,6 +512,7 @@ function tile(b, core){
     ${yt ? `<span class="pic vthumb"><img class="yt" alt="" src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" data-fb="${esc(b.img)}"></span>` : web ? `<span class="pic webpic"><img class="yt" alt="" src="${esc(web)}" data-fb="${esc(b.img)}"></span>` : `<span class="pic">${pic(b.img)}</span>`}<span class="lb">${esc(b.label)}</span>${b.audio?'<span class="mic" aria-hidden="true">🎙️</span>':''}${b.url?'<span class="mic" aria-hidden="true">▶️</span>':''}</button>`;
 }
 function render(){
+  { const th = (S.settings||{}).theme; if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; else delete document.documentElement.dataset.theme; }
   const P = S.pages[page] || S.pages.home;
   const custom = ['schedule','firstthen','timer','tap','bubbles','keys'].includes(view);
   document.body.classList.toggle('editing', editing);
@@ -984,6 +985,7 @@ function report(days){
 function settings(){
   const st = S.settings; loadV();
   open(`<h2>Settings</h2>
+    <label class="f"><span>Light or dark</span><select id="thm">${[['auto','Automatic (same as the iPad)'],['light','Light'],['dark','Dark']].map(([k,l])=>`<option value="${k}" ${k===(st.theme||'auto')?'selected':''}>${l}</option>`).join('')}</select></label>
     <label class="f"><span>Buttons across</span><select id="cols">${[2,3,4,5,6].map(c=>`<option ${c==st.cols?'selected':''}>${c}</option>`).join('')}</select></label>
     <label class="f"><span>Voice</span><select id="vo"><option value="">Device default</option>${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===st.voice?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label>
     <label class="f"><span>Speaking speed</span><input type="range" id="rt" min=".5" max="1.4" step=".05" value="${st.rate}"></label>
@@ -998,7 +1000,7 @@ function settings(){
       <p class="note">A backup holds every page, word, photo and recording. Keep one in Files or iCloud Drive, and use it to copy these pages to another device. Share pages makes the same file without your PIN and settings, to send to school or a speech therapist. Restoring a shared file keeps this device's settings.</p></div>
     <div class="acts"><button class="btn" id="test">🔊 Test voice</button><div class="row"><button class="btn" id="x">Cancel</button><button class="btn pri" id="ok">Save</button></div></div>`);
   const pull = () => { const tabs = {}; $('card').querySelectorAll('[data-tb]').forEach(c => tabs[c.dataset.tb] = c.checked);
-    return {cols:+$('cols').value, voice:$('vo').value, rate:+$('rt').value, strip:$('sp').checked, speakEach:$('se').checked, predict:$('pd').checked, pin:$('pin').value.replace(/\D/g,''), tabs}; };
+    return {cols:+$('cols').value, voice:$('vo').value, rate:+$('rt').value, strip:$('sp').checked, speakEach:$('se').checked, predict:$('pd').checked, pin:$('pin').value.replace(/\D/g,''), theme:$('thm').value, tabs}; };
   $('bak').onclick = backup; $('shp').onclick = sharePages;
   $('rst').onclick = e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Tap again — your own buttons and photos are erased'; return; }
     S = structuredClone(DEFAULT); snap = structuredClone(S); page = 'home'; view = 'talk'; hist = []; strip = []; close(); render(); store(); toast('Back to the original pages'); };
