@@ -311,6 +311,8 @@ body{background:radial-gradient(120% 80% at 50% 0%,light-dark(#ffffff,#1b2550) 0
 .t .pic>*,.t .pic{text-shadow:0 5px 6px #1d255033}
 .core .t .pic,.t .pic.vthumb,.t .pic.webpic{background:none}
 .t .lb{position:relative;z-index:1;font-family:"Baloo 2","Atkinson Hyperlegible",sans-serif;font-weight:800;color:color-mix(in srgb,var(--k) 55%,#1d2550);letter-spacing:.2px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .grid .t .lb{color:color-mix(in srgb,var(--k) 35%,#fff)}}
+:root[data-theme=dark] .grid .t .lb{color:color-mix(in srgb,var(--k) 35%,#fff)}
 .t:active,.t.hit{transform:translateY(6px) scale(.98);box-shadow:0 1px 0 color-mix(in srgb,var(--k) 70%,#10183f),0 0 26px color-mix(in srgb,var(--k) 55%,transparent),inset 0 0 0 3px var(--k)}
 .t.tpop .pic{animation:picPop .42s cubic-bezier(.3,1.7,.5,1)}
 @keyframes picPop{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-4deg)}100%{transform:scale(1)}}
