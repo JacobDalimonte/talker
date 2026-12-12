@@ -651,7 +651,28 @@ let beatStep = 0;
 const setSession = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch(e){} };
 ['touchend','click'].forEach(ev => document.addEventListener(ev, () => setSession('playback'), {passive:true, once:true}));
 const pool = {};
+/* Sounds mix through Web Audio so every tap plays to the end, even when the next one starts
+   (iPads stop one <audio> when another starts). The <audio> pool below is only a fallback. */
+let AC = null; const BUF = {}, DEC = {};
+function actx(){ if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; } } return AC; }
+function unlockAC(){ const c = actx(); if (!c) return; if (c.state !== 'running') c.resume().catch(() => {});
+  try { const b = c.createBuffer(1, 1, 22050), n = c.createBufferSource(); n.buffer = b; n.connect(c.destination); n.start(0); } catch(e){} }
+['touchend','click'].forEach(ev => document.addEventListener(ev, unlockAC, {passive:true, capture:true}));
+function decodeSnd(id){ const c = actx(); if (!c || !SND[id]) return Promise.reject();
+  return DEC[id] || (DEC[id] = new Promise((ok, bad) => { try { const b64 = SND[id].split(',')[1], bin = atob(b64), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    c.decodeAudioData(u.buffer, buf => { BUF[id] = buf; ok(buf); }, bad); } catch(e){ bad(e); } })); }
+function playBuf(buf, rate){ const c = AC; const n = c.createBufferSource(), g = c.createGain(); n.buffer = buf; n.playbackRate.value = rate || 1; g.gain.value = 1; n.connect(g); g.connect(c.destination); n.start(0); }
 function playSnd(id, rate){
+  const c = actx();
+  if (c) { if (c.state !== 'running') c.resume().catch(() => {});
+    if (BUF[id]) { try { playBuf(BUF[id], rate); return; } catch(e){} }
+    else if (SND[id]) { decodeSnd(id).then(b => { try { playBuf(b, rate); } catch(e){ playEl(id, rate); } }, () => playEl(id, rate)); return; } }
+  playEl(id, rate);
+}
+/* warm up the sounds board once the app is open, so the first tap is instant */
+setTimeout(() => { if (actx()) Object.keys(SND).filter(k => k.startsWith('sb-') || k === 'tomhi').forEach(k => decodeSnd(k).catch(() => {})); }, 1500);
+function playEl(id, rate){
   const src = SND[id]; if (!src) return;
   const list = pool[id] || (pool[id] = []);
   let a = list.find(x => x.paused || x.ended);
