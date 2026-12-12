@@ -1,11 +1,11 @@
 // Keeps a copy of the app on the device so it opens without Wi-Fi.
 // Change VERSION whenever you upload new files so devices pick up the update.
-const VERSION = 'talker-v23';
+const VERSION = 'talker-v24';
 const FILES = [
   './', 'index.html', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/atkinson-hyperlegible-latin-400-normal.woff2',
-  'fonts/atkinson-hyperlegible-latin-700-normal.woff2'
+  'fonts/atkinson-hyperlegible-latin-700-normal.woff2', 'fonts/baloo-2-latin-800-normal.woff2'
 ];
 
 self.addEventListener('install', e => {

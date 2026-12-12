@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Talker</title>
-<meta name="theme-color" content="#22313b">
+<meta name="theme-color" content="#1f2b63">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -281,6 +281,58 @@ input[type=range]{width:100%;height:44px}
   .strip{height:56px}.chip{flex-direction:row;gap:4px}.chip .pic{width:32px;height:32px;font-size:26px}
 }
 </style>
+<style data-own>
+/* ================= Playhouse look (Dec 2026 redo): night-blue top bar, soft sky board, chunky glossy picture buttons ================= */
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:swap;src:url(fonts/baloo-2-latin-800-normal.woff2) format("woff2")}
+:root{--bg:light-dark(#eef6ff,#0f1630);--tile:light-dark(#ffffff,#1c2547);--bar:light-dark(#1f2b63,#0a0f24);--line:light-dark(#d6e2f2,#2b3666);--ink:light-dark(#1d2550,#eef1ff)}
+body{background:radial-gradient(120% 80% at 50% 0%,light-dark(#ffffff,#1b2550) 0%,transparent 60%),linear-gradient(180deg,light-dark(#e6f2ff,#111a3a),light-dark(#fff4e2,#0c1128));background-attachment:fixed}
+/* top bar */
+.top{background:linear-gradient(180deg,#25357a,#1d2a62);box-shadow:0 4px 18px #0b14402e;padding:10px 14px;gap:10px}
+.pred,.tabs{background:#1d2a62}
+.tabs{padding:2px 14px 12px;border-radius:0 0 26px 26px;box-shadow:0 8px 20px #0b14402a;gap:8px}
+#top:has(+ .pred[hidden] + .tabs[hidden]){border-radius:0 0 26px 26px}
+.ib{border-radius:18px;background:linear-gradient(180deg,#ffffff2e,#ffffff14);box-shadow:inset 0 1px 0 #ffffff40,0 3px 0 #0b143f80;transition:transform .12s}
+.ib:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff40,0 1px 0 #0b143f80}
+.strip{border-radius:22px;background:#fff;box-shadow:inset 0 2px 6px #1d2a6222,0 3px 0 #0b143f80;font-family:"Baloo 2","Atkinson Hyperlegible",sans-serif}
+.strip .ph{font-family:"Atkinson Hyperlegible",sans-serif;color:#6a7396}
+.chip{animation:chipIn .28s cubic-bezier(.3,1.6,.5,1)}
+.chip .cl{font-family:"Baloo 2",sans-serif;font-weight:800;color:#1d2550}
+@keyframes chipIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.tab{border-radius:999px;background:#ffffff18;font-family:"Baloo 2",sans-serif;font-weight:800;letter-spacing:.2px;transition:background .15s,transform .12s}
+.tab[aria-current=true]{background:linear-gradient(180deg,#ffe680,#ffc93d);color:#2a1f6e;box-shadow:0 3px 0 #c79a1e}
+/* picture buttons */
+.grid-wrap{padding:16px 16px 10px}
+.grid{gap:16px}
+.t{border:0;border-radius:28px;background:linear-gradient(180deg,var(--tile) 55%,color-mix(in srgb,var(--k) 9%,var(--tile)));
+  box-shadow:0 7px 0 color-mix(in srgb,var(--k) 70%,#10183f),0 12px 22px color-mix(in srgb,var(--k) 22%,transparent),inset 0 0 0 3px color-mix(in srgb,var(--k) 35%,transparent);
+  padding:10px 8px 12px;gap:6px;transition:transform .12s cubic-bezier(.3,1.4,.5,1),box-shadow .12s}
+.t::before{display:none}
+.t .pic{position:relative;z-index:1;overflow:visible;background:radial-gradient(circle closest-side at 50% 50%,#ffffffd9 0 18%,color-mix(in srgb,var(--k) 22%,#fff) 58%,color-mix(in srgb,var(--k) 38%,#fff) 96%,transparent 100%)}
+.t .pic>*,.t .pic{text-shadow:0 5px 6px #1d255033}
+.core .t .pic,.t .pic.vthumb,.t .pic.webpic{background:none}
+.t .lb{position:relative;z-index:1;font-family:"Baloo 2","Atkinson Hyperlegible",sans-serif;font-weight:800;color:color-mix(in srgb,var(--k) 55%,#1d2550);letter-spacing:.2px}
+.t:active,.t.hit{transform:translateY(6px) scale(.98);box-shadow:0 1px 0 color-mix(in srgb,var(--k) 70%,#10183f),0 0 26px color-mix(in srgb,var(--k) 55%,transparent),inset 0 0 0 3px var(--k)}
+.t.tpop .pic{animation:picPop .42s cubic-bezier(.3,1.7,.5,1)}
+@keyframes picPop{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-4deg)}100%{transform:scale(1)}}
+/* folders: a little tab on top like a real folder, plus a card peeking behind */
+.t.link::after{top:-9px;right:auto;left:14%;width:34%;height:16px;border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--k) 80%,#fff);box-shadow:0 -1px 0 color-mix(in srgb,var(--k) 70%,#10183f)}
+.grid{padding-top:4px}.grid:has(.t.link){padding-top:10px;row-gap:24px}
+.t.off{opacity:.4}
+.t.add{background:#ffffff80;box-shadow:inset 0 0 0 3px #9aa7c7;border:0}
+.t.add::before{display:none}
+.t.big::before{width:min(62cqh,62cqw)}
+.grid.vids .t::before,.t:has(.vthumb)::before,.t:has(.webpic)::before{display:none}
+/* always-there core words */
+.core{border-top:0;padding:10px 16px 14px;gap:12px;background:linear-gradient(180deg,transparent,light-dark(#ffffffb0,#0a0f2480))}
+.core .t{border-radius:999px;background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--k) 14%,#fff))}
+.core .t::before{display:none}
+.core .t .lb{color:color-mix(in srgb,var(--k) 60%,#1d2550)}
+@media(max-width:600px){.grid-wrap{padding:10px 10px 6px}.grid{gap:12px}.t{border-radius:22px;box-shadow:0 5px 0 color-mix(in srgb,var(--k) 70%,#10183f),inset 0 0 0 2.5px color-mix(in srgb,var(--k) 35%,transparent)}
+  .core{padding:6px 8px 8px;gap:6px}.core .t{border-radius:18px}.tabs{padding:2px 6px 8px;border-radius:0 0 20px 20px}.tab{border-radius:14px}}
+@media(max-height:520px) and (orientation:landscape){.tabs{padding:0 10px 6px;border-radius:0 0 18px 18px}.top{padding:6px 10px}.grid-wrap{padding:8px 10px 4px}.core{padding:4px 10px 6px}.grid{gap:10px}.t{border-radius:18px;box-shadow:0 4px 0 color-mix(in srgb,var(--k) 70%,#10183f)}.core .t{border-radius:16px}}
+@media(min-width:601px) and (max-width:1000px) and (min-height:521px){.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible}.tab{flex-direction:column;justify-content:center;gap:0;min-height:56px;padding:4px 2px;border-radius:18px}.tab .te{font-size:22px}.tab .tl{display:none}.tab .ts{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
+@media(prefers-reduced-motion:reduce){.t.tpop .pic,.chip{animation:none}}
+</style>
 <div class="dlg" id="dlg" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -311,20 +363,26 @@ const YT = v => 'https://www.youtube.com/watch?v=' + v;
 const I = (img,label) => ({id:id(),img,label,done:false});
 
 const DEFAULT = {
-  settings:{cols:4,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{core:true,keys:true,schedule:true,firstthen:true,timer:true,tap:true,calm:true},tapSound:'drum',predict:true},
+  settings:{cols:3,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{core:true,keys:true,schedule:true,firstthen:true,timer:true,tap:true,calm:true},tapSound:'drum',predict:true},
   core:[B('👍','yes','social'),B('👎','no','no'),B('➕','more','verb'),B('🙋','help','verb',{say:'help me'}),B('✋','stop','no'),B('🏁','all done','social')],
-  pagesVersion:4,
+  pagesVersion:5,
   pages:{
-    home:{name:'Home',buttons:[B('🫴','I want','verb'),B('🍝','Eat','noun',{link:'food'}),B('🍪','Snacks','noun',{link:'snacks'}),B('🧃','Drink','noun',{link:'drinks'}),
-      B('🧸','Play','verb',{link:'play'}),B('🌳','Go','verb',{link:'places'}),B('👨‍👩‍👦','People','people',{link:'people'}),B('😊','Feelings','feel',{link:'feelings'}),
-      B('🚽','Bathroom','verb',{say:'I need the bathroom'}),B('⏸️','Break','verb',{say:'I need a break'}),B('🤕','Hurt','no',{say:'Something hurts'}),B('🎧','Headphones','noun',{say:'I need my headphones'})]},
-    food:{name:'Eat',buttons:[B('🍝','pasta','noun'),B('🧀','mac and cheese','noun'),B('🌭','hot dog','noun'),B('🍔','burger','noun'),B('🍟','fries','noun'),B('🍟','McDonald\'s fries','noun'),B('🥣','cereal','noun'),B('🍗','chicken','noun'),B('🤤','hungry','feel',{say:'I am hungry'})]},
-    snacks:{name:'Snacks',buttons:[B('🐠','Goldfish crackers','noun'),B('🍘','ketchup Crispers','noun'),B('🍪','Bear Paws','noun',{say:'chocolate chip Bear Paws'}),B('🌾','granola bar','noun'),B('🧀','cheese','noun'),B('🍎','apple','noun'),B('🍌','banana','noun'),B('🍓','strawberries','noun'),B('🍦','ice cream','noun'),B('🍫','chocolate','noun')]},
+    home:{name:'Home',buttons:[B('🫴','I want','verb'),B('🍝','Eat','noun',{link:'food'}),B('🧃','Drink','noun',{link:'drinks'}),
+      B('🧸','Play','verb',{link:'play'}),B('📺','Watch','verb',{link:'watch'}),B('🌳','Go','verb',{link:'places'}),
+      B('👨‍👩‍👦','People','people',{link:'people'}),B('😊','Feelings','feel',{link:'feelings'}),B('🙏','I need','no',{link:'need'})]},
+    food:{name:'Eat',buttons:[B('🍝','pasta','noun'),B('🧀','mac and cheese','noun'),B('🌭','hot dog','noun'),B('🍔','burger','noun'),B('🍟','fries','noun'),B('🍟','McDonald\'s fries','noun'),B('🥣','cereal','noun'),B('🍗','chicken','noun'),B('🍪','Snacks','noun',{link:'snacks'})]},
+    snacks:{name:'Snacks',buttons:[B('🐠','Goldfish crackers','noun'),B('🍘','ketchup Crispers','noun'),B('🍪','Bear Paws','noun',{say:'chocolate chip Bear Paws'}),B('🌾','granola bar','noun'),B('🧀','cheese','noun'),B('🍦','ice cream','noun'),B('🍫','chocolate','noun'),B('🍎','Fruit','noun',{link:'fruit'})]},
+    fruit:{name:'Fruit',buttons:[B('🍎','apple','noun'),B('🍌','banana','noun'),B('🍓','strawberries','noun')]},
     drinks:{name:'Drink',buttons:[B('💧','water','noun'),B('🥛','chocolate milk','noun'),B('🧃','apple juice','noun'),B('🍋','lemonade','noun'),B('🥵','thirsty','feel',{say:'I am thirsty'})]},
-    play:{name:'Play',buttons:[B('📱','iPad','noun'),B('▶️','YouTube','noun',{say:'watch YouTube'}),B('🏎️','Cars movie','noun',{say:'watch Cars'}),B('🚗','cars','noun',{say:'play cars'}),B('⚽','ball','noun'),B('🖍️','drawing','verb'),B('📚','books','noun'),B('🎵','music','noun'),B('✨','sensory toys','noun'),B('🛴','scooter','noun'),B('💃','dancing','verb'),B('🤗','hugs','social')]},
+    play:{name:'Play',buttons:[B('🚗','cars','noun',{say:'play cars'}),B('⚽','ball','noun'),B('🖍️','drawing','verb'),B('📚','books','noun'),B('🎵','music','noun'),B('✨','sensory toys','noun'),B('🛴','scooter','noun'),B('💃','dancing','verb'),B('🔢','123 ABC','desc',{say:'numbers and letters',link:'abc'})]},
+    watch:{name:'Watch',buttons:[B('📱','iPad','noun'),B('▶️','YouTube','noun',{say:'watch YouTube'}),B('🏎️','Cars movie','noun',{say:'watch Cars'}),B('🏁','Cars videos','noun',{say:'Cars',link:'cars'}),B('🌙','Hey Bear','noun',{say:'Hey Bear Sensory',link:'videos'}),B('🎶','Songs','noun',{link:'songs'}),B('🎮','My games','noun',{link:'games'})]},
+    songs:{name:'Songs',buttons:[B('🚌','Wheels on the Bus','noun'),B('⭐','Twinkle Twinkle','noun',{say:'Twinkle Twinkle Little Star'}),B('🐮','Old MacDonald','noun'),B('🚣','Row Your Boat','noun',{say:'Row Row Row Your Boat'}),B('🔤','ABC song','noun'),B('🕷️','Itsy Bitsy Spider','noun'),B('🦆','Five Little Ducks','noun'),B('🦈','Baby Shark','noun'),B('🙆','Head and Shoulders','noun',{say:'Head Shoulders Knees and Toes'})]},
+    games:{name:'My games',buttons:[B('🚗','Red Car','noun',{say:'Red Car game',url:'https://jacobdalimonte.github.io/Apps/red-car/'}),B('🌙','Moon and Stars','noun',{say:'Moon and Stars game',url:'https://nickys-playhouse.github.io/moon-and-stars/'}),B('🏠','Playhouse','noun',{say:'my games',url:'https://nickys-playhouse.github.io/'})]},
+    abc:{name:'123 ABC',buttons:[B('1️⃣','one','desc'),B('2️⃣','two','desc'),B('3️⃣','three','desc'),B('4️⃣','four','desc'),B('5️⃣','five','desc'),B('🅰️','A','desc',{say:'A'}),B('🅱️','B','desc',{say:'B'}),B('©️','C','desc',{say:'C'}),B('🔢','count','verb',{say:'let\'s count'})]},
     places:{name:'Go',buttons:[B('🏞️','park','noun',{say:'go to the park'}),B('🛝','swings','noun'),B('🌳','outside','noun',{say:'go outside'}),B('🚶','walk','verb',{say:'go for a walk'}),B('🚗','car ride','verb',{say:'go for a car ride'}),B('🛁','bath','noun'),B('🛏️','bed','noun'),B('🏠','home','noun',{say:'go home'}),B('🏫','school','noun')]},
     people:{name:'People',buttons:[B('👨','Dad','people'),B('👦','Brother','people'),B('👵','Grandma','people'),B('👴','Grandpa','people'),B('👩‍🏫','Teacher','people'),B('🧒','Friend','people'),B('🙋','me','people')]},
-    feelings:{name:'Feelings',buttons:[B('😊','happy','feel',{say:'I feel happy'}),B('😢','sad','feel',{say:'I feel sad'}),B('😠','mad','feel',{say:'I feel mad'}),B('😴','tired','feel',{say:'I am tired'}),B('😨','scared','feel',{say:'I feel scared'}),B('🤢','sick','feel',{say:'I feel sick'}),B('😣','too loud','feel',{say:'It is too loud'}),B('🤫','quiet','feel',{say:'I need quiet'}),B('🙅','no thank you','no'),B('🤤','hungry','feel',{say:'I am hungry'}),B('🥵','thirsty','feel',{say:'I am thirsty'}),B('🎧','headphones','noun',{say:'I need my headphones'})]},
+    feelings:{name:'Feelings',buttons:[B('😊','happy','feel',{say:'I feel happy'}),B('😢','sad','feel',{say:'I feel sad'}),B('😠','mad','feel',{say:'I feel mad'}),B('😴','tired','feel',{say:'I am tired'}),B('😨','scared','feel',{say:'I feel scared'}),B('🤢','sick','feel',{say:'I feel sick'}),B('🤤','hungry','feel',{say:'I am hungry'}),B('🥵','thirsty','feel',{say:'I am thirsty'}),B('🙅','no thank you','no')]},
+    need:{name:'I need',buttons:[B('🚽','Bathroom','verb',{say:'I need the bathroom'}),B('⏸️','Break','verb',{say:'I need a break'}),B('🤕','Hurt','no',{say:'Something hurts'}),B('🎧','Headphones','noun',{say:'I need my headphones'}),B('🤫','quiet','feel',{say:'I need quiet'}),B('😣','too loud','feel',{say:'It is too loud'}),B('🤗','hug','social',{say:'I need a hug'}),B('🛌','blanket','noun',{say:'I want my blanket'}),B('🌈','Calm','feel',{say:'calm down',link:'calm'})]},
     corewords:{name:'Core words',cols:6,buttons:[B('🙋','I','people'),B('👉','you','people'),B('🤲','my','people'),B('📦','it','people'),B('🫴','want','verb'),B('💗','like','verb'),
       B('🚫','not','no'),B('🟢','go','verb'),B('🛑','stop','no'),B('🤝','help','verb'),B('🍽️','eat','verb'),B('🥤','drink','verb'),
       B('🧸','play','verb'),B('👀','look','verb'),B('📂','open','verb'),B('🔄','turn','verb'),B('📥','in','desc'),B('📤','out','desc'),
@@ -339,7 +397,7 @@ const DEFAULT = {
   ft:{first:{img:'🛁',label:'bath',done:false},then:{img:'📱',label:'iPad'}}
 };
 /* The App Store version starts without the family's own video pages; a grown-up can add videos in edit mode. */
-if (window.APP_NATIVE) { delete DEFAULT.pages.cars; delete DEFAULT.pages.videos; }
+if (window.APP_NATIVE) { delete DEFAULT.pages.cars; delete DEFAULT.pages.videos; delete DEFAULT.pages.games; DEFAULT.pages.watch.buttons = DEFAULT.pages.watch.buttons.filter(b => !['cars','videos','games'].includes(b.link)); }
 /* The App Store version uses plain words instead of brand names; Nicky's own version keeps his words. */
 if (window.APP_NATIVE) {
   const GENERIC = {"goldfish crackers":["crackers","crackers"],"ketchup crispers":["chips","chips"],"bear paws":["cookies","cookies"],
@@ -353,12 +411,14 @@ if (window.APP_NATIVE) {
 
 /* ---------- storage: IndexedDB on this device (room for lots of photos), localStorage as a fallback ---------- */
 const LS = 'talker-v1';
+/* every word the old built-in pages had, so the remap can tell his own added buttons apart */
+const DEFAULT_LABELS = new Set(['i want','eat','snacks','drink','play','go','people','feelings','bathroom','break','hurt','headphones','pasta','mac and cheese','hot dog','burger','fries',"mcdonald's fries",'cereal','chicken','hungry','goldfish crackers','ketchup crispers','bear paws','granola bar','cheese','apple','banana','strawberries','ice cream','chocolate','water','chocolate milk','apple juice','lemonade','thirsty','ipad','youtube','cars movie','cars','ball','drawing','books','music','sensory toys','scooter','dancing','hugs','park','swings','outside','walk','car ride','bath','bed','home','school','happy','sad','mad','tired','scared','sick','too loud','quiet','no thank you']);
 const idb = () => new Promise((ok,bad) => { const r = indexedDB.open('talker',1);
   r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
 async function kvGet(k){ const d = await idb(); return new Promise((ok,bad) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result||null); q.onerror = () => bad(q.error); }); }
 async function kvPut(k,v){ const d = await idb(); return new Promise((ok,bad) => { const t = d.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete = ok; t.onerror = () => bad(t.error); }); }
 const dbGet = () => kvGet('state'), dbPut = v => kvPut('state', v);
-const upPages = v => { if (!v) return v; const ver = v.pagesVersion||1;
+const upPages = v => { if (!v) return v; const ver = v.pagesVersion||1; Object.defineProperty(v,'__ver',{value:ver,enumerable:false});
   if (ver < 2) v.pages = structuredClone(DEFAULT.pages);
   else ['corewords','calm','videos','cars'].forEach(k => { if (!v.pages[k] && DEFAULT.pages[k]) v.pages[k] = structuredClone(DEFAULT.pages[k]); });
   if (ver < 4 && v.pages.calm) {   // big Hey Bear, Cars and Pop bubbles buttons at the top of Calm, keeping his own edits
@@ -370,6 +430,21 @@ const upPages = v => { if (!v) return v; const ver = v.pagesVersion||1;
     if (!c.some(b => b.go === 'bubbles')) top.push(big[2]);
     c.unshift(...top);
     if (v.pages.videos && v.pages.videos.name === 'Moon videos') v.pages.videos.name = 'Hey Bear Sensory';
+  }
+  if (ver < 5) {   // Dec 2026 remap: topic pages, 9 big buttons each; keeps his photos, recordings, renamed people and added buttons
+    const fresh = structuredClone(DEFAULT.pages), oldP = v.pages, used = new Set(), norm = x => String(x||'').trim().toLowerCase();
+    const pool = Object.entries(oldP).flatMap(([pk,p]) => (p.buttons||[]).map(b => ({pk,b})));
+    for (const [pk,p] of Object.entries(fresh)) {
+      if (pk === 'people' && oldP.people) { fresh.people = oldP.people; oldP.people.buttons.forEach(b => used.add(b)); continue; }
+      if (['corewords','calm','cars','videos'].includes(pk) && oldP[pk]) { fresh[pk] = oldP[pk]; oldP[pk].buttons.forEach(b => used.add(b)); continue; }
+      p.buttons = p.buttons.map(nb => { const m = pool.find(o => !used.has(o.b) && norm(o.b.label) === norm(nb.label) && !!o.b.link === !!nb.link) || pool.find(o => !used.has(o.b) && norm(o.b.label) === norm(nb.label));
+        if (!m) return nb; used.add(m.b); return {...m.b, link: nb.link, k: m.b.k || nb.k, ...(nb.url ? {url: nb.url} : {})}; });
+    }
+    /* buttons he added himself go back on the page they were on (or Home), and his own pages stay */
+    for (const [pk,p] of Object.entries(oldP)) if (!fresh[pk]) { fresh[pk] = p; p.buttons.forEach(b => used.add(b)); }
+    for (const {pk,b} of pool) if (!used.has(b) && !DEFAULT_LABELS.has(norm(b.label)) && (!b.link || fresh[b.link])) { (fresh[pk] || fresh.home).buttons.push(b); used.add(b); }
+    v.pages = fresh;
+    if (v.settings && v.settings.cols === 4) v.settings.cols = 3;
   }
   v.pagesVersion = DEFAULT.pagesVersion;
   if (!v.schedule) v.schedule = structuredClone(DEFAULT.schedule);
@@ -427,10 +502,11 @@ const curTab = () => view==='bubbles' ? 'calm' : view!=='talk' ? view : page==='
 /* YouTube buttons show the video's own picture, so he knows which video it is */
 const ytId = u => { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; };
 document.addEventListener('error', e => { const im = e.target; if (im && im.classList && im.classList.contains('yt')) { const s = im.parentNode; s.classList.remove('vthumb','webpic'); s.textContent = im.dataset.fb || '▶️'; } }, true);
+let popId = '', popT = 0;
 function tile(b, core){
   const yt = !core && !/^data:/.test(b.img || '') ? (ytId(b.url) || (/^[\w-]{11}$/.test(b.thumb || '') ? b.thumb : '')) : '';
   const web = !core && !yt && !/^data:/.test(b.img || '') && /^https:\/\//.test(b.imgUrl || '') ? b.imgUrl : '';
-  return `<button class="t${b.link&&!core?' link':''}${b.big&&!core?' big':''}${b.hide?' off':''}" style="--k:${K[b.k]||K.other}" data-b="${esc(b.id)}" aria-label="${esc(b.label)}">
+  return `<button class="t${b.id===popId?' tpop':''}${b.link&&!core?' link':''}${b.big&&!core?' big':''}${b.hide?' off':''}" style="--k:${K[b.k]||K.other}" data-b="${esc(b.id)}" aria-label="${esc(b.label)}">
     ${yt ? `<span class="pic vthumb"><img class="yt" alt="" src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" data-fb="${esc(b.img)}"></span>` : web ? `<span class="pic webpic"><img class="yt" alt="" src="${esc(web)}" data-fb="${esc(b.img)}"></span>` : `<span class="pic">${pic(b.img)}</span>`}<span class="lb">${esc(b.label)}</span>${b.audio?'<span class="mic" aria-hidden="true">🎙️</span>':''}${b.url?'<span class="mic" aria-hidden="true">▶️</span>':''}</button>`;
 }
 function render(){
@@ -444,7 +520,7 @@ function render(){
   const vids = !custom && !editing && P.buttons.some(b => !b.hide) && P.buttons.filter(b => !b.hide).every(b => ytId(b.url));
   if (vids) cols = innerWidth < 600 || innerHeight > innerWidth ? 2 : short ? 4 : 3;   // a page of videos gets big picture buttons
   document.documentElement.style.setProperty('--cols', cols);
-  document.documentElement.style.setProperty('--rmin', short ? '76px' : innerWidth < 600 ? (cols >= 5 ? '72px' : '96px') : cols >= 6 ? '96px' : '120px');
+  document.documentElement.style.setProperty('--rmin', short ? '76px' : innerWidth < 600 ? (cols >= 4 ? '64px' : '96px') : cols >= 6 ? '96px' : '120px');
   const name = custom ? (view==='bubbles' ? 'Bubbles' : TABS.find(t=>t[0]===view)[2]) : P.name;
   const back = `<button class="ib" id="back" aria-label="Back" ${hist.length&&!custom?'':'disabled'}>◀</button>
     <button class="ib" id="home" aria-label="Home" ${page==='home'&&view==='talk'?'disabled':''}>🏠</button>`;
@@ -686,6 +762,7 @@ document.addEventListener('click', e => {
   const b = find(t.dataset.b); if (!b) return;
   if (editing) return editBtn(b);
   buzz('LIGHT'); t.classList.add('hit'); setTimeout(()=>t.classList.remove('hit'),150);
+  popId = b.id; t.classList.add('tpop'); clearTimeout(popT); popT = setTimeout(() => { popId = ''; document.querySelectorAll('.t.tpop').forEach(e => e.classList.remove('tpop')); }, 450);
   if (b.go) { sayItem(b); tab(b.go); return; }
   if (b.link && S.pages[b.link]) { go(b.link); return; }
   if (b.url) { sayItem(b); logEv('w', b.label, (S.pages[page]||{}).name || ''); openUrl(b.url); return; }
@@ -1020,7 +1097,8 @@ async function restore(f){
 }
 
 (async () => {
-  const v = await load(); if (v) S = v;
+  const v = await load(); if (v) { const was = v.__ver; S = v; if (was !== S.pagesVersion) store(); }
+  window.__tk = { get S(){ return S; } };
   await loadLog();
   render();
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch(e){}
