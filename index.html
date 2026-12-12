@@ -340,6 +340,11 @@ body{background:radial-gradient(120% 80% at 50% 0%,light-dark(#ffffff,#1b2550) 0
 @media(min-width:601px) and (max-width:1000px) and (min-height:521px){.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible}.tab{flex-direction:column;justify-content:center;gap:0;min-height:56px;padding:4px 2px;border-radius:18px}.tab .te{font-size:22px}.tab .tl{display:none}.tab .ts{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible}
 @media(min-width:601px){.tab{justify-content:center;min-height:54px;font-size:19px;gap:8px}.tab .te{font-size:24px}}
+/* no scrolling, ever: every page fits on one screen and the buttons share the space */
+.grid-wrap{overflow:hidden}
+.grid,.grid.vids{height:100%;grid-auto-rows:minmax(0,1fr);align-content:stretch}
+.grid.vids .t{justify-content:center}.grid.vids .t .pic.vthumb{flex:1;height:auto;min-height:0;aspect-ratio:auto}
+.grid .breath{min-height:0!important;gap:16px}.grid .breath .ball{width:min(56px,70%);height:auto;aspect-ratio:1}
 @media(prefers-reduced-motion:reduce){.t.tpop .pic,.chip{animation:none}}
 </style>
 <div class="dlg" id="dlg" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
@@ -376,7 +381,7 @@ const I = (img,label) => ({id:id(),img,label,done:false});
 const DEFAULT = {
   settings:{cols:3,rate:0.9,voice:'',strip:true,speakEach:true,pin:'',tabs:{sounds:true,fun:true,core:false,keys:false,schedule:false,firstthen:false,timer:false,tap:false,calm:true},tapSound:'drum',predict:false,theme:'auto'},
   core:[B('👍','yes','social'),B('👎','no','no'),B('➕','more','verb'),B('🙋','help','verb',{say:'help me'}),B('✋','stop','no'),B('🏁','all done','social')],
-  pagesVersion:8,
+  pagesVersion:9,
   pages:{
     home:{name:'Home',buttons:[B('🫴','I want','verb'),B('🍝','Eat','noun',{link:'food'}),B('🧃','Drink','noun',{link:'drinks'}),
       B('🧸','Play','verb',{link:'play'}),B('📺','Watch','verb',{link:'watch'}),B('🌳','Go','verb',{link:'places'}),
@@ -399,7 +404,7 @@ const DEFAULT = {
       B('🚫','not','no'),B('🟢','go','verb'),B('🛑','stop','no'),B('🤝','help','verb'),B('🍽️','eat','verb'),B('🥤','drink','verb'),
       B('🧸','play','verb'),B('👀','look','verb'),B('📂','open','verb'),B('🔄','turn','verb'),B('📥','in','desc'),B('📤','out','desc'),
       B('⬆️','up','desc'),B('⬇️','down','desc'),B('💡','on','desc'),B('📴','off','desc'),B('🐘','big','desc'),B('🔁','again','desc')]},
-    calm:{name:'Calm',buttons:[...BIG_CALM(),B('🎧','headphones','noun',{say:'I need my headphones'}),B('🤫','quiet','feel',{say:'I need quiet'}),B('🤗','hug','social',{say:'I need a hug'}),B('⏸️','break','verb',{say:'I need a break'}),B('🛌','blanket','noun',{say:'I want my blanket'}),B('💧','water','noun',{say:'I want water'}),B('🌬️','deep breath','verb',{say:'deep breath'}),B('🙋','help','verb',{say:'help me please'})]},
+    calm:{name:'Calm',cols:4,buttons:[...BIG_CALM().filter(b => b.go !== 'bubbles' || window.APP_NATIVE),B('🎧','headphones','noun',{say:'I need my headphones'}),B('🤫','quiet','feel',{say:'I need quiet'}),B('🤗','hug','social',{say:'I need a hug'}),B('⏸️','break','verb',{say:'I need a break'})]},
     cars:{name:'Cars',buttons:[B('🏎️','Best Moments','noun',{say:'Lightning McQueen',url:YT('fdGWRq1dVBA')}),B('🛻','McQueen and Mater','noun',{say:'McQueen and Mater',url:YT('vFcIPBvKsWI')}),B('🏁','Opening Races','noun',{say:'Cars race',url:YT('L9ZYdShgtPE')}),B('🚚','Mack Falls Asleep','noun',{url:YT('tbAcQPvtgf0')}),
       B('🚜','Tractor Tipping','noun',{url:YT('HF0s-pXOHck')}),B('💥','Bumpy Start','noun',{say:'Lightning McQueen',url:YT('gL4TgH5RSGQ')}),B('✈️','Air Mater','noun',{url:YT('YdB9DyjkuuM')}),B('🛣️','Cars on the Road','noun',{url:YT('L3gOf2XDp8Y')})]},
     videos:{name:'Hey Bear Sensory',buttons:[B('🌙','Mindful Moon','noun',{url:YT('UyANUnGoGcE')}),B('🌜','Moon 30 min','noun',{say:'Mindful Moon',url:YT('zaR7Nexlw7c')}),B('😴','Moon 2 hours','noun',{say:'Mindful Moon bedtime',url:YT('tbCROvy-IcY')}),B('💤','Moon dreamscape','noun',{say:'Lullaby dreamscape',url:YT('BSejym74y64')}),
@@ -469,6 +474,9 @@ const upPages = v => { if (!v) return v; const ver = v.pagesVersion||1; Object.d
     if (v.pages.fun) { v.pages.fun.cols = 2; v.pages.fun.buttons.forEach(b => { delete b.big; }); }
   }
   if (ver < 8 && HEYBEAR) Object.values(v.pages).forEach(p => p.buttons.forEach(b => { if (b.link === 'videos' && b.big && (!b.imgUrl || HEYBEAR_OLD.test(b.imgUrl))) b.imgUrl = HEYBEAR; }));
+  if (ver < 9 && v.pages.calm) {   // everything on one screen: Pop bubbles lives on Fun now, Calm goes 4 across
+    const c = v.pages.calm; c.cols = 4; const drop = new Set(['blanket','water','deep breath','help','pop bubbles']); c.buttons = c.buttons.filter(b => !drop.has(String(b.label).toLowerCase()) && b.go !== 'bubbles');
+  }
   v.pagesVersion = DEFAULT.pagesVersion;
   if (!v.schedule) v.schedule = structuredClone(DEFAULT.schedule);
   if (!v.ft) v.ft = structuredClone(DEFAULT.ft);
@@ -1159,7 +1167,7 @@ async function restore(f){
 
 (async () => {
   const v = await load(); if (v) { const was = v.__ver; S = v; if (was !== S.pagesVersion) store(); }
-  window.__tk = { get S(){ return S; } };
+  window.__tk = { get S(){ return S; }, show(k, v){ page = k; view = v || 'talk'; hist = []; render(); } };
   await loadLog();
   render();
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch(e){}
